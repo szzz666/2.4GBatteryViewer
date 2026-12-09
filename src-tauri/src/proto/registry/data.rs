@@ -35,8 +35,8 @@ pub const MODELS: &[Model] = &[
     // ── 行 6 Logitech ──
     m!("Logitech", "Unifying / Bolt / Lightspeed / Nano 无线外设", COMBO, "hidpp2", "046D 全系；HID++ 1.0 / 2.0", &[(0x046D, 0xFFFF)]),
     m!("Logitech", "PRO X3 SUPERSTRIKE 接收器", MOUSE, "hidpp2", "046D:C54F", &[(0x046D, 0xC54F)]),
-    m!("Logitech", "G435（新版接收器）", HS, "hidpp2", "046D:0ADF；CRC-16 厂商报告 GET_BATTERY", &[(0x046D, 0x0ADF)]),
-    m!("Logitech", "G735", HS, "hidpp2", "046D:0AD8；Centurion 厂商报告 F2 / 0x0104", &[(0x046D, 0x0AD8)]),
+    m!("Logitech", "G435（新版接收器）", HS, "g435", "046D:0ADF；CRC-16 厂商报告 GET_BATTERY", &[(0x046D, 0x0ADF)]),
+    m!("Logitech", "G735", HS, "g735", "046D:0AD8；Centurion 厂商报告 F2 / 0x0104", &[(0x046D, 0x0AD8)]),
     m!("Logitech", "G435（Jieli 接收器，估算值）", HS, "", "4C4A:4155；无可读电量，按上次蓝牙读数估算", &[(0x4C4A, 0x4155)]),
     // ── 行 7 Razer ──
     m!("Razer", "无线鼠标 / 键盘 / 接收器", COMBO, "razer", "1532 全系 Synapse 特征报告", &[(0x1532, 0xFFFF)]),
@@ -113,7 +113,7 @@ pub const MODELS: &[Model] = &[
     m!("VAXEE", "ZYGEN NP-01 / NP-01S V2 Wireless", MOUSE, "vaxee", "4K 接收器 3057:1002 / 8K 接收器 3057:2002 / 线缆 3057:1011", &[(0x3057, 0x1002), (0x3057, 0x2002), (0x3057, 0x1011)]),
     m!("Finalmouse", "UltralightX / Starlight X", MOUSE, "finalmouse", "361D:0100 / 0300 / 0301", &[(0x361D, 0x0100), (0x361D, 0x0300), (0x361D, 0x0301)]),
     m!("Scyrox", "V12M", MOUSE, "scyrox", "2.4G 接收器 395A:0006", &[(0x395A, 0x0006)]),
-    m!("HECATE", "G5M PRO 等游戏鼠标（USB 线缆）", MOUSE, "hecate", "35BB:D3FA / D3FB / D3FC / D3FD", &[(0x35BB, 0xD3FA), (0x35BB, 0xD3FB), (0x35BB, 0xD3FC), (0x35BB, 0xD3FD)]),
+    m!("HECATE", "G5M PRO 等游戏鼠标", MOUSE, "nordic52", "35BB:D3FA / D3FB / D3FC / D3FD", &[(0x35BB, 0xD3FA), (0x35BB, 0xD3FB), (0x35BB, 0xD3FC), (0x35BB, 0xD3FD)]),
     m!("Rongyuan / MonsGeek", "MonsGeek 2.4G 无线键盘", KB, "royuan", "3151:4011（另见行 91 的 3151:402D / 5007）", &[(0x3151, 0x4011)]),
     // ── 行 53-58 ──
     m!("Redragon", "M916 Pro 1K / M913 Impact Elite / G49（Compx）", MOUSE, "nordic52", "Compx 2.4G 接收器（行 55 同族）", &[]),

@@ -15,6 +15,8 @@ pub mod endgame;
 pub mod evision;
 pub mod finalmouse;
 pub mod flydigi;
+pub mod g435;
+pub mod g735;
 pub mod gamesir;
 pub mod generic;
 pub mod gn;
@@ -50,6 +52,7 @@ pub mod scyrox;
 pub mod solakaka;
 pub mod sonix;
 pub mod sprime;
+pub mod steamctl;
 pub mod steelseries;
 pub mod switchpro;
 pub mod turtlebeach;
@@ -170,6 +173,9 @@ pub const PROTOCOLS: &[ProtocolMeta] = &[
     ProtocolMeta { id: "switchpro", name: "Switch Pro 手柄", description: "报告 0x30 第 2 字节的档位与充电位" },
     ProtocolMeta { id: "sapjoy", name: "GameSir SAPJoy", description: "FFA0:0001 的 07 03 0A 01 设备信息帧" },
     ProtocolMeta { id: "ps", name: "Sony DualShock / DualSense", description: "输入报告的档位字节（DS4 30/32、DualSense 53/54）" },
+    ProtocolMeta { id: "g435", name: "Logitech G435（0ADF）", description: "CRC-16 帧 + PA 会话 + GET_BATTERY 电压" },
+    ProtocolMeta { id: "g735", name: "Logitech G735（0AD8）", description: "Centurion F2 报告封装的 HID++ 0x0104" },
+    ProtocolMeta { id: "steamctl", name: "Steam Controller", description: "输入报告 0x01 / 0x43 里的电量字节" },
 ];
 
 pub fn meta(id: &str) -> Option<&'static ProtocolMeta> {
@@ -246,6 +252,9 @@ pub fn candidates(dev: &DeviceInfo, override_id: Option<&str>) -> Vec<&'static s
         0x37d7 => v.push("flydigi"),
         0x054c => v.push("ps"),
         0x057e => v.push("switchpro"),
+        0x28de => v.push("steamctl"),
+        0x33e4 => v.push("nordic52"),
+        0x35bb => v.push("nordic52"),
         0x20bc => v.push("beitong"),
         0x3367 => v.push("endgame"),
         0x32c2 => v.push("dexp"),
@@ -458,6 +467,18 @@ pub fn pick_iface<'a>(dev: &'a DeviceInfo, proto: &str) -> Option<&'a HidInterfa
             .iter()
             .find(|i| i.usage_page == 0xff01 && i.usage == 0x0010)
             .or_else(|| ifaces.iter().find(|i| i.usage_page >= 0xff00 && i.output_len >= 11 && i.input_len >= 10)),
+        "g435" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff00 && i.usage == 0x0001 && i.output_len >= 64)
+            .or_else(|| ifaces.iter().find(|i| i.output_len >= 64 && i.usage_page >= 0xff00)),
+        "g735" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff03 && i.usage == 0x0001)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page >= 0xff00 && i.input_len >= 271)),
+        "steamctl" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff00 && i.input_len >= 15)
+            .or_else(|| ifaces.iter().find(|i| i.input_len >= 15)),
         "ps" => ifaces
             .iter()
             .find(|i| i.usage_page == 0x0001 && i.usage == 0x0005)
@@ -635,6 +656,9 @@ pub fn read_once(
         "beitong" => beitong::read(api, iface, timeout_ms),
         "flydigi" => flydigi::read(api, iface, timeout_ms),
         "ps" => ps::read(api, iface, timeout_ms),
+        "g435" => g435::read(api, iface, timeout_ms),
+        "g735" => g735::read(api, iface, timeout_ms),
+        "steamctl" => steamctl::read(api, iface, timeout_ms),
         "sapjoy" => sapjoy::read(api, iface, timeout_ms),
         "switchpro" => switchpro::read(api, iface, timeout_ms),
         other => Err(format!("未知协议 {other}")),
