@@ -101,7 +101,7 @@ battery-viewer.exe --silent    # 只驻留托盘（开机自启用）
 
 内置设备库 `src-tauri/src/proto/registry/data.rs` 逐条对齐上游
 [BatteryHub](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor) README 的
-「Supported devices」表：**124 条品牌条目、315 个真实 VID:PID、500+ 型号**，每条记录都注明
+「Supported devices」表：**199 条型号记录、382 个 VID:PID（其中 315 个是上游表里的真实 id，全部覆盖）**，每条记录都注明
 品牌 / 型号 / 类别 / 首选协议族 / 连接方式（2.4G 接收器、USB 线缆、蓝牙）。
 
 - 命中设备库时，面板直接显示「品牌 + 型号」（例如 `AULA SC580`），不再显示 `USB Receiver`
@@ -112,7 +112,7 @@ battery-viewer.exe --silent    # 只驻留托盘（开机自启用）
 
 ## 与上游 BatteryHub 的覆盖对照
 
-上游 `src/drivers/` 目录里 **123 个可移植的 HID 驱动**已经逐类对应到本项目的 76 个协议族
+上游 `src/drivers/` 目录共 **126 个驱动文件**，其中 **103 个可移植的 HID 驱动**已经逐类对应到本项目的 **81 个协议族**；19 个需要额外子系统，5 个是纯辅助文件
 （`list_protocols` 可查当前清单）：
 
 | 类别 | 本项目协议族 |
@@ -120,7 +120,10 @@ battery-viewer.exe --silent    # 只驻留托盘（开机自启用）
 | 鼠标 / 键盘（Compx / Nordic / Realtek 家族） | hidpp2、hidpp1、nordic52、nordic54、mchose、mcl7u、mhmodern、mhkb、mcha5、mcg3、beiying、rkmg、aula、aulakb、akko、evision、sonix、pmo、xenta、compxfeat、drivercore、solakaka、sprime、endgame、scyrox、dexp、vaxee、finalmouse、keychron、keychronkb、rawm、darmoshark、incott、niceboy、royuan、g735、g435、razer、steelseries、glorious、a4tech、hyperx、rog、msi、roccat、nuphy、machenike |
 | 耳机 / 音箱（Airoha / C-Media / 厂商私有） | race（Audeze / ENDORFY / Alienware / Skullcandy）、jbl、razers、cm55、roccat、nzxt、astro、turtlebeach、gn（Jabra / Poly）、pslink、inzone、moondrop、hero68、maono、darkrim、crociris、xenta、hero68 |
 | 手柄 | gamesir、sapjoy、bitdo、beitong、flydigi、switchpro、ps、steamctl |
+| 补充（第 13/14 批） | zowie、fractal、zebronics、cmice（Cooler Master）、semico、wobkey、hero68（AULA HERO 68 Air）、razers 增加 Razer PA 信封（BlackShark V2 Pro 2023 / Barracuda Pro） |
 | 通用 | hidusage（标准 HID Battery Strength）、winbattery（Windows 电池类） |
+
+**辅助文件（非独立协议）**：event_decoders、logitech_events、gamesir_sapjoy_protocol、vgn_protocol、xenta_protocol；**有意不实现读数**：logitech_g435_jieli（Jieli `4C4A:4155` 只能按时长估算，上游也只显示 "~XX%"）。
 
 **不在支持范围（需要额外子系统，设备库里仍然能识别）**：
 
