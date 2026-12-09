@@ -70,6 +70,11 @@ export interface AppSettings {
   taskbarWidth: number;
   taskbarDevices: string[];
   taskbarSize: string;
+  /** 主面板窗口几何（物理像素；panelX/Y = -1 表示未记录） */
+  panelX: number;
+  panelY: number;
+  panelW: number;
+  panelH: number;
   // 悬浮框
   floatZoom: number;
   floatOpacity: number;

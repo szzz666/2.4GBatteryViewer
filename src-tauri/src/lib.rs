@@ -122,11 +122,11 @@ pub fn run() {
                     let _ = w.hide();
                 }
             }
-            // 面板窗口始终确保尺寸正确（避免被 restore / 上次隐藏状态影响）
+            // 面板窗口恢复上次的位置和大小（没记录时 460×660 居中）
             if let Some(w) = app.get_webview_window("panel") {
+                let settings = engine.shared.settings.read().clone();
                 let _ = w.unminimize();
-                let _ = w.set_size(tauri::LogicalSize::new(460.0, 660.0));
-                let _ = w.center();
+                windows::apply_panel_geometry(&w, &settings);
                 if !silent {
                     let _ = w.show();
                 }
@@ -155,6 +155,13 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if window.label() == "panel" {
+                if let tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) = event {
+                    if let Some(state) = window.app_handle().try_state::<EngineState>() {
+                        windows::remember_panel_geometry(window, &state.0);
+                    }
+                }
+            }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 let label = window.label().to_string();
                 // 任务栏药丸是 Explorer 的子窗口，隐藏/销毁会打断嵌入，这里只吞掉关闭请求

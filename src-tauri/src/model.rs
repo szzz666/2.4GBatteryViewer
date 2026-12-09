@@ -117,6 +117,13 @@ pub struct AppSettings {
     pub float_opacity: f64,
     /// 悬浮框显示的设备 key（空 = 全部）
     pub float_devices: Vec<String>,
+
+    // ---------- 主面板窗口几何 ----------
+    /// 上次的位置 / 大小（物理像素；坐标 -1 表示还没记录）
+    pub panel_x: i32,
+    pub panel_y: i32,
+    pub panel_w: i32,
+    pub panel_h: i32,
 }
 
 impl Default for AppSettings {
@@ -139,6 +146,10 @@ impl Default for AppSettings {
             float_zoom: 1.0,
             float_opacity: 0.72,
             float_devices: Vec::new(),
+            panel_x: -1,
+            panel_y: -1,
+            panel_w: 460,
+            panel_h: 660,
         }
     }
 }

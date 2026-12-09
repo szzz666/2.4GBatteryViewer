@@ -68,6 +68,11 @@ pub async fn save_settings(app: AppHandle, settings: AppSettings) -> Result<AppS
     let mut settings = settings;
     // 任务栏宽度由后端按内容实测，前端手里那份可能已经过期，别拿它覆盖
     settings.taskbar_width = old.taskbar_width;
+    // 窗口几何由后端自己跟踪，前端保存设置时不能把它冲掉
+    settings.panel_x = old.panel_x;
+    settings.panel_y = old.panel_y;
+    settings.panel_w = old.panel_w;
+    settings.panel_h = old.panel_h;
     {
         let mut guard = e.shared.settings.write();
         *guard = settings.clone();

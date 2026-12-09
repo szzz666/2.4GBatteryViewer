@@ -32,8 +32,9 @@ pub fn switch_mode(app: &AppHandle, engine: &Arc<Engine>, mode: &str) -> Result<
         "panel" => {
             ensure_window(app, "panel", "2.4G 外设电量", 460.0, 660.0, false)?;
             if let Some(w) = app.get_webview_window("panel") {
+                let settings = engine.shared.settings.read().clone();
                 let _ = w.unminimize();
-                let _ = w.set_size(tauri::LogicalSize::new(460.0, 660.0));
+                apply_panel_geometry(&w, &settings);
                 let _ = w.show();
                 let _ = w.set_focus();
             }
@@ -289,4 +290,44 @@ pub fn ensure_taskbar_visible(app: &AppHandle, engine: &Arc<Engine>) {
             }
         }
     });
+}
+
+/// 把上次记录的面板位置/大小应用回去；没有记录时用默认 460×660 并居中
+pub fn apply_panel_geometry(win: &tauri::WebviewWindow, settings: &crate::model::AppSettings) {
+    let pw = if settings.panel_w >= 280 { settings.panel_w } else { 460 };
+    let ph = if settings.panel_h >= 320 { settings.panel_h } else { 660 };
+    let _ = win.set_size(tauri::PhysicalSize::new(pw as u32, ph as u32));
+    if settings.panel_x >= 0 && settings.panel_y >= 0 {
+        let _ = win.set_position(tauri::PhysicalPosition::new(settings.panel_x, settings.panel_y));
+    } else {
+        let _ = win.center();
+    }
+}
+
+/// 记录面板的位置/大小（移动、缩放时调用；400ms 节流，避免狂写磁盘）
+pub fn remember_panel_geometry(window: &tauri::Window, engine: &Arc<Engine>) {
+    if window.is_minimized().unwrap_or(false) {
+        return;
+    }
+    static LAST: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+    let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+    let now = std::time::Instant::now();
+    let due = last.map(|t| now.duration_since(t).as_millis() > 400).unwrap_or(true);
+    if !due {
+        return;
+    }
+    *last = Some(now);
+    drop(last);
+    let (Ok(pos), Ok(size)) = (window.outer_position(), window.inner_size()) else {
+        return;
+    };
+    let snapshot = {
+        let mut s = engine.shared.settings.write();
+        s.panel_x = pos.x;
+        s.panel_y = pos.y;
+        s.panel_w = size.width as i32;
+        s.panel_h = size.height as i32;
+        s.clone()
+    };
+    let _ = crate::store::save(&snapshot);
 }
