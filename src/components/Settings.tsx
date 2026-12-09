@@ -1,21 +1,10 @@
 import { useEffect, useState } from "react";
-import {
-  Card,
-  Divider,
-  Flex,
-  InputNumber,
-  Segmented,
-  Slider,
-  Space,
-  Switch,
-  Typography,
-} from "antd";
-import { CheckCircleFilled, LoadingOutlined } from "@ant-design/icons";
+import { Button, Card, NumberField, Separator, Slider, Spinner, Switch } from "@heroui/react";
+import { CheckCircleIcon } from "@heroicons/react/24/outline";
 import type { AppSettings, DeviceSnapshot } from "../types";
 import { DevicePicker } from "./DevicePicker";
 import type { SaveState } from "../App";
 
-const { Text } = Typography;
 const PRESETS = [5, 10, 30, 60, 300];
 
 interface Props {
@@ -24,6 +13,34 @@ interface Props {
   saveState?: SaveState;
   onChange: (patch: Partial<AppSettings>) => void;
   onClose: () => void;
+}
+
+/** 一组互斥按钮（替代 antd 的 Segmented） */
+function Segmented<T extends string | number>({
+  value,
+  options,
+  onChange,
+}: {
+  value: T;
+  options: { label: string; value: T }[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="flex w-full gap-1">
+      {options.map((o) => (
+        <Button
+          key={String(o.value)}
+          size="sm"
+          fullWidth
+          variant={o.value === value ? "primary" : "outline"}
+          onPress={() => onChange(o.value)}
+          className="min-w-0 flex-1 px-1 text-[11px]"
+        >
+          {o.label}
+        </Button>
+      ))}
+    </div>
+  );
 }
 
 function Section({
@@ -36,15 +53,31 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <Card
-      size="small"
-      title={<Text strong style={{ fontSize: 13 }}>{title}</Text>}
-      extra={extra}
-      style={{ marginBottom: 12 }}
-      styles={{ body: { padding: 12 } }}
-    >
+    <Card className="mb-3 gap-0 border border-border/60 bg-surface px-3 py-2.5 shadow-none">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="text-[13px] font-semibold text-foreground">{title}</span>
+        {extra}
+      </div>
       {children}
     </Card>
+  );
+}
+
+function Toggle({
+  checked,
+  onChange,
+  label,
+ }: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+}) {
+  return (
+    <Switch isSelected={checked} onChange={onChange} aria-label={label} size="sm">
+      <Switch.Control>
+        <Switch.Thumb />
+      </Switch.Control>
+    </Switch>
   );
 }
 
@@ -54,81 +87,93 @@ export function SettingsPanel({ settings, devices, saveState, onChange }: Props)
     setCustom(Math.round(settings.refreshMs / 1000));
   }, [settings.refreshMs]);
 
+  const seconds = Math.round(settings.refreshMs / 1000);
+
   return (
     <div>
-      <Flex align="center" gap={6} style={{ marginBottom: 10 }}>
-        <Text type="secondary" style={{ fontSize: 11 }}>
-          改动立即生效并自动保存
-        </Text>
+      <div className="mb-2.5 flex items-center gap-1.5">
+        <span className="text-[11px] text-muted">改动立即生效并自动保存</span>
         {saveState === "saved" && (
-          <Text type="success" style={{ fontSize: 11 }}>
-            <CheckCircleFilled /> 已保存
-          </Text>
+          <span className="flex items-center gap-1 text-[11px] text-success">
+            <CheckCircleIcon className="size-3.5" /> 已保存
+          </span>
         )}
         {saveState === "saving" && (
-          <Text type="secondary" style={{ fontSize: 11 }}>
-            <LoadingOutlined /> 保存中
-          </Text>
+          <span className="flex items-center gap-1 text-[11px] text-muted">
+            <Spinner size="sm" /> 保存中
+          </span>
         )}
-      </Flex>
+      </div>
 
       <Section title="自动刷新频率">
         <Segmented
-          block
-          value={PRESETS.includes(Math.round(settings.refreshMs / 1000)) ? Math.round(settings.refreshMs / 1000) : "自定义"}
+          value={PRESETS.includes(seconds) ? seconds : -1}
           options={[
             ...PRESETS.map((s) => ({ label: s < 60 ? s + " 秒" : s / 60 + " 分钟", value: s })),
+            { label: "自定义", value: -1 },
           ]}
-          onChange={(v) => onChange({ refreshMs: Number(v) * 1000 })}
+          onChange={(v) => {
+            if (v > 0) onChange({ refreshMs: v * 1000 });
+          }}
         />
-        <Space style={{ marginTop: 10 }} size={8}>
-          <InputNumber
-            min={2}
-            max={3600}
+        <div className="mt-2.5 flex items-center gap-2">
+          <NumberField
             value={custom}
-            onChange={(v) => setCustom(Number(v ?? 30))}
-            onBlur={() => {
+            minValue={2}
+            maxValue={3600}
+            onChange={(v) => setCustom(Number.isFinite(v) ? v : 30)}
+            aria-label="自定义刷新秒数"
+            className="w-24"
+          >
+            <NumberField.Group>
+              <NumberField.DecrementButton>−</NumberField.DecrementButton>
+              <NumberField.Input className="w-10 text-center text-xs" />
+              <NumberField.IncrementButton>+</NumberField.IncrementButton>
+            </NumberField.Group>
+          </NumberField>
+          <span className="text-[11px] text-muted">秒（2 秒 ~ 1 小时）</span>
+          <Button
+            size="sm"
+            variant="outline"
+            onPress={() => {
               if (Number.isFinite(custom) && custom >= 2) onChange({ refreshMs: custom * 1000 });
             }}
-            style={{ width: 96 }}
-            addonAfter="秒"
-          />
-          <Text type="secondary" style={{ fontSize: 11 }}>
-            2 秒 ~ 1 小时
-          </Text>
-        </Space>
+          >
+            应用
+          </Button>
+        </div>
       </Section>
 
       <Section
         title="任务栏显示"
         extra={
-          <Switch
-            size="small"
+          <Toggle
+            label="任务栏显示"
             checked={settings.taskbarEnabled}
             onChange={(v) => onChange({ taskbarEnabled: v })}
           />
         }
       >
-        <Text type="secondary" style={{ fontSize: 11 }}>
-          在任务栏右侧常驻一条电量小条。Explorer 重启后会自动贴回原位。
-        </Text>
+        <span className="text-[11px] leading-relaxed text-muted">
+          在任务栏右侧常驻一条电量小条，Explorer 重启后自动贴回原位。
+        </span>
         {settings.taskbarEnabled && (
           <>
-            <Divider style={{ margin: "10px 0" }} />
-            <Text style={{ fontSize: 12 }}>字号</Text>
-            <Segmented
-              block
-              style={{ marginTop: 6 }}
-              value={settings.taskbarSize}
-              options={[
-                { label: "小", value: "small" },
-                { label: "标准", value: "normal" },
-                { label: "大", value: "large" },
-              ]}
-              onChange={(v) => onChange({ taskbarSize: String(v) })}
-            />
-            <Divider style={{ margin: "10px 0" }} />
-            <Text style={{ fontSize: 12 }}>显示的设备</Text>
+            <Separator className="my-2.5" />
+            <span className="text-xs text-foreground">字号</span>
+            <div className="mt-1.5">
+              <Segmented
+                value={settings.taskbarSize}
+                options={[
+                  { label: "小", value: "small" },
+                  { label: "标准", value: "normal" },
+                  { label: "大", value: "large" },
+                ]}
+                onChange={(v) => onChange({ taskbarSize: String(v) })}
+              />
+            </div>
+            <Separator className="my-2.5" />
+            <span className="text-xs text-foreground">显示的设备</span>
             <DevicePicker
               devices={devices}
               selected={settings.taskbarDevices}
@@ -141,54 +186,36 @@ export function SettingsPanel({ settings, devices, saveState, onChange }: Props)
       <Section
         title="悬浮框"
         extra={
-          <Switch
-            size="small"
+          <Toggle
+            label="悬浮框"
             checked={settings.floatVisible}
             onChange={(v) => onChange({ floatVisible: v })}
           />
         }
       >
-        <Text type="secondary" style={{ fontSize: 11 }}>
-          半透明单行小窗，可拖动；锁定后位置固定。上面两个按钮可以随时开关。
-        </Text>
+        <span className="text-[11px] leading-relaxed text-muted">
+          半透明单行小窗，可拖动；锁定后位置固定。面板顶栏可以随时开关。
+        </span>
         {settings.floatVisible && (
           <>
-            <Divider style={{ margin: "10px 0" }} />
-            <Flex align="center" gap={8}>
-              <Text type="secondary" style={{ fontSize: 12, width: 52 }}>
-                大小
-              </Text>
-              <Slider
-                style={{ flex: 1 }}
-                min={80}
-                max={180}
-                step={5}
-                value={Math.round((settings.floatZoom ?? 1) * 100)}
-                onChange={(v) => onChange({ floatZoom: v / 100 })}
-                tooltip={{ formatter: (v) => v + "%" }}
-              />
-              <Text className="mono" style={{ fontSize: 11, width: 38, textAlign: "right" }}>
-                {Math.round((settings.floatZoom ?? 1) * 100)}%
-              </Text>
-            </Flex>
-            <Flex align="center" gap={8}>
-              <Text type="secondary" style={{ fontSize: 12, width: 52 }}>
-                不透明度
-              </Text>
-              <Slider
-                style={{ flex: 1 }}
-                min={15}
-                max={100}
-                value={Math.round((settings.floatOpacity ?? 0.72) * 100)}
-                onChange={(v) => onChange({ floatOpacity: v / 100 })}
-                tooltip={{ formatter: (v) => v + "%" }}
-              />
-              <Text className="mono" style={{ fontSize: 11, width: 38, textAlign: "right" }}>
-                {Math.round((settings.floatOpacity ?? 0.72) * 100)}%
-              </Text>
-            </Flex>
-            <Divider style={{ margin: "10px 0" }} />
-            <Text style={{ fontSize: 12 }}>显示的设备</Text>
+            <Separator className="my-2.5" />
+            <SliderRow
+              label="大小"
+              min={80}
+              max={180}
+              step={5}
+              value={Math.round((settings.floatZoom ?? 1) * 100)}
+              onChange={(v) => onChange({ floatZoom: v / 100 })}
+            />
+            <SliderRow
+              label="不透明度"
+              min={15}
+              max={100}
+              value={Math.round((settings.floatOpacity ?? 0.72) * 100)}
+              onChange={(v) => onChange({ floatOpacity: v / 100 })}
+            />
+            <Separator className="my-2.5" />
+            <span className="text-xs text-foreground">显示的设备</span>
             <DevicePicker
               devices={devices}
               selected={settings.floatDevices}
@@ -201,32 +228,32 @@ export function SettingsPanel({ settings, devices, saveState, onChange }: Props)
       <Section
         title="开机自启"
         extra={
-          <Switch
-            size="small"
+          <Toggle
+            label="开机自启"
             checked={settings.autostart}
             onChange={(v) => onChange({ autostart: v })}
           />
         }
       >
-        <Text type="secondary" style={{ fontSize: 11 }}>
+        <span className="text-[11px] leading-relaxed text-muted">
           写入当前用户注册表 Run 项，无需管理员权限；启动后静默到托盘。
-        </Text>
+        </span>
       </Section>
 
       <Section title={"低电量提醒 · " + settings.warnPercent + "%"}>
-        <Slider
+        <SliderRow
+          label="阈值"
           min={5}
           max={50}
           value={settings.warnPercent}
           onChange={(v) => onChange({ warnPercent: v })}
-          tooltip={{ formatter: (v) => v + "%" }}
         />
       </Section>
 
       <Section title="不显示的设备">
-        <Text type="secondary" style={{ fontSize: 11 }}>
+        <span className="text-[11px] leading-relaxed text-muted">
           勾选后该设备在面板、任务栏、悬浮框里都不再出现；随时取消勾选即可恢复。
-        </Text>
+        </span>
         <DevicePicker
           devices={devices}
           selected={settings.hidden}
@@ -237,7 +264,6 @@ export function SettingsPanel({ settings, devices, saveState, onChange }: Props)
 
       <Section title="主题">
         <Segmented
-          block
           value={settings.theme}
           options={[
             { label: "跟随系统", value: "auto" },
@@ -247,6 +273,44 @@ export function SettingsPanel({ settings, devices, saveState, onChange }: Props)
           onChange={(v) => onChange({ theme: String(v) })}
         />
       </Section>
+    </div>
+  );
+}
+
+/** 带右侧百分比读数的滑块 */
+function SliderRow({
+  label,
+  min,
+  max,
+  step = 1,
+  value,
+  onChange,
+}: {
+  label: string;
+  min: number;
+  max: number;
+  step?: number;
+  value: number;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <div className="flex items-center gap-2 py-1">
+      <span className="w-14 shrink-0 text-xs text-muted">{label}</span>
+      <Slider
+        aria-label={label}
+        minValue={min}
+        maxValue={max}
+        step={step}
+        value={value}
+        onChange={(v) => onChange(Number(Array.isArray(v) ? v[0] : v))}
+        className="flex-1"
+      >
+        <Slider.Track>
+          <Slider.Fill />
+          <Slider.Thumb />
+        </Slider.Track>
+      </Slider>
+      <span className="mono w-10 shrink-0 text-right text-[11px] text-muted">{value}{label === "阈值" ? "%" : "%"}</span>
     </div>
   );
 }

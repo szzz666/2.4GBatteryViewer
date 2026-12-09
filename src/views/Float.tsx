@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { Button } from "@heroui/react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Button, Space } from "antd";
 import {
-  LockFilled,
-  UnlockOutlined,
-  ExpandAltOutlined,
-  CloseOutlined,
-  ThunderboltFilled,
-} from "@ant-design/icons";
+  ArrowsPointingOutIcon,
+  BoltIcon,
+  LockClosedIcon,
+  LockOpenIcon,
+  XMarkIcon,
+} from "@heroicons/react/24/outline";
 import { deviceIcon } from "../icons";
 import { api } from "../api";
 import type { AppSettings, SnapshotEvent } from "../types";
@@ -115,6 +115,8 @@ export function Float({ snapshot, settings, onPatch, onOpenPanel }: Props) {
     onPatch({ floatVisible: false });
   };
 
+  const btnSize = Math.round(20 * zoom);
+
   return (
     <div
       ref={rootRef}
@@ -189,41 +191,50 @@ export function Float({ snapshot, settings, onPatch, onOpenPanel }: Props) {
               {p == null ? "" : <small style={{ fontSize: 9 * zoom, opacity: 0.75, marginLeft: 1 }}>%</small>}
             </span>
             {snap.reading?.state === "charging" && (
-              <ThunderboltFilled style={{ fontSize: 10 * zoom, color: "#fbbf24" }} />
+              <BoltIcon style={{ width: 10 * zoom, color: "#fbbf24" }} />
             )}
           </span>
         );
       })}
 
       {/* 刻意不用 Tooltip：气泡会盖住按钮、吞掉点击 */}
-      <Space size={2} style={{ marginLeft: 6 * zoom, flex: "none" }}>
+      <div style={{ display: "inline-flex", gap: 1, marginLeft: 6 * zoom, flex: "none" }}>
         <Button
-          type="text"
-          size="small"
+          isIconOnly
+          variant="ghost"
+          size="sm"
+          aria-label={locked ? "解锁" : "锁定位置"}
           style={{
-            color: locked ? "#fbbf24" : undefined,
-            width: 20 * zoom,
-            height: 20 * zoom,
-            minWidth: 20 * zoom,
+            width: btnSize,
+            height: btnSize,
+            minWidth: btnSize,
+            color: locked ? "#fbbf24" : dark ? "#eef2f8" : "#131722",
           }}
-          icon={locked ? <LockFilled /> : <UnlockOutlined />}
-          onClick={() => void toggleLock()}
-        />
+          onPress={() => void toggleLock()}
+        >
+          {locked ? <LockClosedIcon className="size-3.5" /> : <LockOpenIcon className="size-3.5" />}
+        </Button>
         <Button
-          type="text"
-          size="small"
-          style={{ width: 20 * zoom, height: 20 * zoom, minWidth: 20 * zoom }}
-          icon={<ExpandAltOutlined />}
-          onClick={onOpenPanel}
-        />
+          isIconOnly
+          variant="ghost"
+          size="sm"
+          aria-label="打开面板"
+          style={{ width: btnSize, height: btnSize, minWidth: btnSize, color: dark ? "#eef2f8" : "#131722" }}
+          onPress={onOpenPanel}
+        >
+          <ArrowsPointingOutIcon className="size-3.5" />
+        </Button>
         <Button
-          type="text"
-          size="small"
-          style={{ width: 20 * zoom, height: 20 * zoom, minWidth: 20 * zoom }}
-          icon={<CloseOutlined />}
-          onClick={() => void close()}
-        />
-      </Space>
+          isIconOnly
+          variant="ghost"
+          size="sm"
+          aria-label="关闭悬浮框"
+          style={{ width: btnSize, height: btnSize, minWidth: btnSize, color: dark ? "#eef2f8" : "#131722" }}
+          onPress={() => void close()}
+        >
+          <XMarkIcon className="size-3.5" />
+        </Button>
+      </div>
     </div>
   );
 }

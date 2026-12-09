@@ -1,7 +1,5 @@
-import { Checkbox, Empty, Flex, Typography } from "antd";
+import { Checkbox, EmptyState } from "@heroui/react";
 import type { DeviceSnapshot } from "../types";
-
-const { Text } = Typography;
 
 interface Props {
   devices: DeviceSnapshot[];
@@ -19,55 +17,60 @@ export function DevicePicker({ devices, selected, onChange, emptyHint, invert }:
   };
 
   if (devices.length === 0) {
-    return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂未检测到设备" />;
+    return (
+      <EmptyState className="py-6 text-center text-xs text-muted">
+        暂未检测到设备
+      </EmptyState>
+    );
   }
 
   return (
-    <Flex vertical gap={6} style={{ marginTop: 8 }}>
+    <div className="mt-2 flex flex-col gap-1.5">
       {devices.map((d) => {
         const on = selected.includes(d.device.key);
         const pct = d.reading?.percent;
         return (
-          <Flex
+          <label
             key={d.device.key}
-            align="center"
-            justify="space-between"
-            style={{
-              padding: "6px 10px",
-              borderRadius: 8,
-              border: `1px solid ${on ? "var(--ant-color-primary)" : "var(--ant-color-border-secondary)"}`,
-              background: on ? "var(--ant-color-primary-bg)" : "transparent",
-            }}
+            className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-border/60 px-2.5 py-1.5 transition-colors data-[on=true]:border-accent/60 data-[on=true]:bg-accent/10"
+            data-on={on}
           >
-            <Checkbox
-              checked={on}
-              onChange={(e) => toggle(d.device.key, e.target.checked)}
-              style={{ fontSize: 12 }}
-            >
-              <Text style={{ fontSize: 12 }} ellipsis={{ tooltip: d.device.name }}>
+            <span className="flex min-w-0 items-center gap-2">
+              <Checkbox isSelected={on} onChange={(v) => toggle(d.device.key, Boolean(v))}>
+                <Checkbox.Content>
+                  <Checkbox.Control className="rounded-md border border-border">
+                    <Checkbox.Indicator />
+                  </Checkbox.Control>
+                </Checkbox.Content>
+              </Checkbox>
+              <span className="truncate text-xs text-foreground" title={d.device.name}>
                 {d.device.name}
-              </Text>
-            </Checkbox>
-            <Text type="secondary" style={{ fontSize: 11, marginLeft: 8, whiteSpace: "nowrap" }}>
+              </span>
+            </span>
+            <span className="shrink-0 text-[11px] text-muted">
               {pct == null ? "—" : `${pct}%`}
-            </Text>
-          </Flex>
+            </span>
+          </label>
         );
       })}
-      <Flex justify="space-between" align="center">
-        <Text type="secondary" style={{ fontSize: 11 }}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] text-muted">
           {selected.length === 0
             ? emptyHint ?? (invert ? "全部显示" : "未勾选 = 自动显示所有读得到电量的设备")
             : invert
               ? `已隐藏 ${selected.length} 台`
               : `已选 ${selected.length} 台`}
-        </Text>
+        </span>
         {selected.length > 0 && (
-          <Typography.Link style={{ fontSize: 11 }} onClick={() => onChange([])}>
+          <button
+            type="button"
+            className="text-[11px] font-medium text-accent hover:underline"
+            onClick={() => onChange([])}
+          >
             {invert ? "全部显示" : "恢复自动"}
-          </Typography.Link>
+          </button>
         )}
-      </Flex>
-    </Flex>
+      </div>
+    </div>
   );
 }

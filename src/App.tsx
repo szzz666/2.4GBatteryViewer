@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ConfigProvider, App as AntApp } from "antd";
-import { ThunderboltFilled } from "@ant-design/icons";
-import zhCN from "antd/locale/zh_CN";
+import { BoltIcon } from "@heroicons/react/24/outline";
 import { api, isTauri, onLowBattery, onSettings, onSnapshot } from "./api";
 import type { AppSettings, SnapshotEvent } from "./types";
 import { Panel } from "./views/Panel";
 import { Float } from "./views/Float";
 import { Debug } from "./views/Debug";
 import { Taskbar } from "./views/Taskbar";
-import { buildTheme, resolveDark } from "./theme";
-import "./App.css";
+import { resolveDark } from "./theme";
 
 type View = "panel" | "float" | "debug" | "taskbar";
 export type SaveState = "idle" | "saving" | "saved" | "error";
@@ -195,6 +192,7 @@ export default function App() {
   useEffect(() => {
     const root = document.documentElement;
     const apply = () => {
+      root.classList.toggle("dark", resolveDark(settings.theme));
       if (settings.theme === "auto") {
         const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
         root.dataset.theme = dark ? "dark" : "light";
@@ -235,9 +233,9 @@ export default function App() {
   const body = useMemo(() => {
     if (!isTauri()) {
       return (
-        <div style={{ padding: 40, textAlign: "center" }}>
-          <h2>请在 Tauri 桌面应用中使用</h2>
-          <p>当前是浏览器预览，无法访问本机 HID 设备。</p>
+        <div className="px-10 py-10 text-center">
+          <h2 className="text-base font-semibold text-foreground">请在 Tauri 桌面应用中使用</h2>
+          <p className="mt-1 text-xs text-muted">当前是浏览器预览，无法访问本机 HID 设备。</p>
         </div>
       );
     }
@@ -272,32 +270,25 @@ export default function App() {
     );
   }, [view, snapshot, settings, saveState, patch, refresh, rescan, openMode, flushSave, resetSettings]);
 
-  const dark = resolveDark(settings.theme);
-
   return (
-    <ConfigProvider locale={zhCN} theme={buildTheme(dark)}>
-      <AntApp>
+    <div className={"app app-" + view + (view === "panel" || view === "debug" ? " bg-surface text-foreground" : "")}>
+      {body}
+      {error && (
         <div
-          className={"app app-" + view}
-          style={
-            view === "float" || view === "taskbar"
-              ? undefined
-              : { background: "var(--ant-color-bg-container)", color: "var(--ant-color-text)" }
-          }
+          className="cursor-pointer fixed bottom-4 left-1/2 z-[1000] max-w-[80%] -translate-x-1/2 rounded-[10px] bg-danger px-4 py-2 text-xs text-white shadow-lg"
+          onClick={() => setError(null)}
         >
-          {body}
-          {error && (
-            <div className="toast" onClick={() => setError(null)}>
-              {error}
-            </div>
-          )}
-          {lowMsg && (
-            <div className="toast warn" onClick={() => setLowMsg(null)}>
-              <ThunderboltFilled /> {lowMsg}
-            </div>
-          )}
+          {error}
         </div>
-      </AntApp>
-    </ConfigProvider>
+      )}
+      {lowMsg && (
+        <div
+          className="cursor-pointer fixed bottom-[60px] left-1/2 z-[1000] max-w-[80%] -translate-x-1/2 rounded-[10px] bg-warning px-4 py-2 text-xs text-black shadow-lg"
+          onClick={() => setLowMsg(null)}
+        >
+          <BoltIcon className="inline size-3.5" /> {lowMsg}
+        </div>
+      )}
+    </div>
   );
 }

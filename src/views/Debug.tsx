@@ -1,18 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  Alert,
-  Button,
-  Card,
-  Empty,
-  Flex,
-  Input,
-  Space,
-  Spin,
-  Table,
-  Tag,
-  Typography,
-} from "antd";
-import { ReloadOutlined } from "@ant-design/icons";
+import { Button, Card, Chip, EmptyState, Spinner } from "@heroui/react";
+import { ArrowPathIcon } from "@heroicons/react/24/outline";
 import { api, hex, parseHexInput } from "../api";
 import type {
   DeviceInfo,
@@ -23,8 +11,6 @@ import type {
   ReportIdProbe,
 } from "../types";
 import "./Debug.css";
-
-const { Title, Text } = Typography;
 
 function u16(v: number) {
   return "0x" + v.toString(16).toUpperCase().padStart(4, "0");
@@ -49,6 +35,17 @@ const QUICK: Array<[string, number[]]> = [
   ["AULA 鼠标在线 0xED", [0x0b, 0x55, 0xed, 0x01, 0x04, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
   ["AULA 鼠标信息 0x03", [0x0b, 0x55, 0x03, 0x01, 0x04, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
 ];
+
+/** 调试台里的小提示条（不依赖具体组件库的 Alert） */
+function Notice({ tone, text }: { tone: "info" | "ok" | "error"; text: string }) {
+  const cls =
+    tone === "ok"
+      ? "border-success/40 bg-success/10 text-success"
+      : tone === "error"
+        ? "border-danger/40 bg-danger/10 text-danger"
+        : "border-border bg-surface-secondary text-muted";
+  return <div className={`mb-2.5 rounded-[10px] border px-3 py-2 text-xs leading-relaxed ${cls}`}>{text}</div>;
+}
 
 export function Debug() {
   const [allDevices, setAllDevices] = useState<DeviceInfo[]>([]);
@@ -223,238 +220,346 @@ export function Debug() {
   const firstRid = iface && iface.reportIds.length ? iface.reportIds[0] : 0;
   const nonZeroIds = reportIds.filter((r) => r.nonZero);
 
-  return (
-    <Flex vertical style={{ height: "100%", overflow: "hidden" }}>
-      <Flex
-        align="center"
-        justify="space-between"
-        style={{ padding: "14px 18px 12px", borderBottom: "1px solid var(--ant-color-border-secondary)", flex: "none" }}
-      >
-        <div>
-          <Title level={5} style={{ margin: 0 }}>HID 调试台</Title>
-          <Text type="secondary" style={{ fontSize: 11 }}>
-            全部 HID 接口 · Feature Report 转储 · Report ID 探测 · 试发命令 · 手动标定协议
-          </Text>
-        </div>
-        <Button icon={<ReloadOutlined />} onClick={() => void reload()}>重新枚举</Button>
-      </Flex>
+  const card = (title: string, extra: React.ReactNode, children: React.ReactNode) => (
+    <Card className="mb-3 gap-0 border border-border/60 bg-surface px-3.5 py-3 shadow-none">
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[13px] font-semibold text-foreground">{title}</span>
+        <div className="flex flex-wrap items-center gap-1.5">{extra}</div>
+      </div>
+      {children}
+    </Card>
+  );
 
-      <Flex style={{ flex: 1, overflow: "hidden" }}>
+  return (
+    <div className="flex h-full flex-col overflow-hidden">
+      <div className="flex flex-none items-center justify-between border-b border-border/60 px-4 pb-3 pt-3.5">
+        <div>
+          <div className="text-[15px] font-semibold leading-tight text-foreground">HID 调试台</div>
+          <div className="text-[11px] leading-tight text-muted">
+            全部 HID 接口 · Feature Report 转储 · Report ID 探测 · 试发命令 · 手动标定协议
+          </div>
+        </div>
+        <Button size="sm" variant="outline" isDisabled={busy} onPress={() => void reload()}>
+          <ArrowPathIcon className="size-4" /> 重新枚举
+        </Button>
+      </div>
+
+      <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* 设备列表 */}
-        <div style={{ width: 240, borderRight: "1px solid var(--ant-color-border-secondary)", overflowY: "auto", flex: "none" }}>
-          <div style={{ padding: "9px 14px", fontSize: 11, color: "var(--ant-color-text-tertiary)", borderBottom: "1px solid var(--ant-color-border-secondary)" }}>
+        <div className="w-[240px] flex-none overflow-y-auto border-r border-border/60">
+          <div className="border-b border-border/60 px-3.5 py-2 text-[11px] text-muted">
             设备（{allDevices.length}）
           </div>
-          {loading && <Spin style={{ margin: 16 }} />}
-          {!loading && allDevices.length === 0 && (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有 HID 设备" style={{ marginTop: 24 }} />
-          )}
-          {allDevices.map((d) => (
-            <div
-              key={d.key}
-              onClick={() => {
-                setSelectedKey(d.key);
-                setSelectedPath(d.interfaces[0]?.path ?? null);
-                setDiagnose([]);
-                setReportIds([]);
-                setFeatureDump(null);
-                setSendResult(null);
-                setProbeResult(null);
-              }}
-              style={{
-                padding: "8px 14px",
-                cursor: "pointer",
-                borderBottom: "1px solid var(--ant-color-border-secondary)",
-                background: d.key === selectedKey ? "var(--ant-color-primary-bg)" : undefined,
-                borderLeft: d.key === selectedKey ? "2px solid var(--ant-color-primary)" : "2px solid transparent",
-                color: "var(--ant-color-text)",
-              }}
-            >
-              <div style={{ fontSize: 12.5, fontWeight: 550, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                {d.name}
-              </div>
-              <Text type="secondary" style={{ fontSize: 11 }}>
-                {u16(d.vendorId)}:{u16(d.productId)} · {d.kind} · {d.interfaces.length} 接口
-              </Text>
+          {loading && (
+            <div className="p-4">
+              <Spinner size="sm" />
             </div>
-          ))}
+          )}
+          {!loading && allDevices.length === 0 && (
+            <EmptyState className="mt-6 px-4 text-center text-xs text-muted">没有 HID 设备</EmptyState>
+          )}
+          {allDevices.map((d) => {
+            const active = d.key === selectedKey;
+            return (
+              <button
+                key={d.key}
+                type="button"
+                onClick={() => {
+                  setSelectedKey(d.key);
+                  setSelectedPath(d.interfaces[0]?.path ?? null);
+                  setDiagnose([]);
+                  setReportIds([]);
+                  setFeatureDump(null);
+                  setSendResult(null);
+                  setProbeResult(null);
+                }}
+                className={`block w-full cursor-pointer border-b border-border/60 border-l-2 px-3.5 py-2 text-left ${
+                  active ? "border-l-accent bg-accent/10" : "border-l-transparent"
+                }`}
+              >
+                <div className="truncate text-[12.5px] font-medium text-foreground">{d.name}</div>
+                <div className="truncate text-[11px] text-muted">
+                  {u16(d.vendorId)}:{u16(d.productId)} · {d.kind} · {d.interfaces.length} 接口
+                </div>
+              </button>
+            );
+          })}
         </div>
 
         {/* 主区 */}
-        <div style={{ flex: 1, overflowY: "auto", padding: "14px 16px 40px" }}>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-10 pt-3.5">
           {msg && (
-            <Alert
-              style={{ marginBottom: 10 }}
-              type="info"
-              showIcon
-              closable
-              onClose={() => setMsg(null)}
-              message={msg}
-            />
+            <div onClick={() => setMsg(null)} className="cursor-pointer">
+              <Notice tone="info" text={msg} />
+            </div>
           )}
-          {!selected && <Empty description="左侧选择一台设备" style={{ marginTop: 60 }} />}
+          {!selected && (
+            <EmptyState className="mt-16 px-4 text-center text-xs text-muted">左侧选择一台设备</EmptyState>
+          )}
           {selected && (
-            <Space direction="vertical" size={12} style={{ width: "100%" }}>
+            <div className="flex flex-col gap-3">
               {/* 接口表 */}
-              <Card size="small" title="接口列表" extra={<Text type="secondary" style={{ fontSize: 11 }}>{selected.interfaces.length} 个 collection</Text>}>
-                <Table
-                  size="small"
-                  pagination={false}
-                  rowKey="path"
-                  dataSource={selected.interfaces}
-                  scroll={{ x: "max-content" }}
-                  rowClassName={(rec) => (rec.path === iface?.path ? "ant-table-row-selected" : "")}
-                  columns={[
-                    { title: "Usage", dataIndex: "usagePage", render: (_: unknown, i: HidInterface) => <code>{u16(i.usagePage)}:{u16(i.usage)}</code> },
-                    { title: "接口", dataIndex: "interfaceNumber", width: 70, render: (v: number) => (v >= 0 ? v : "—") },
-                    { title: "In", dataIndex: "inputLen", width: 60 },
-                    { title: "Out", dataIndex: "outputLen", width: 60 },
-                    { title: "Feat", dataIndex: "featureLen", width: 60 },
-                    {
-                      title: "Report ID",
-                      dataIndex: "reportIds",
-                      render: (ids: number[]) => (
-                        <span className="mono">
-                          {ids.length ? ids.map((x) => x.toString(16).padStart(2, "0")).join(",") : "—"}
-                        </span>
-                      ),
-                    },
-                    {
-                      title: "",
-                      width: 60,
-                      render: (_: unknown, i: HidInterface) => (
-                        <Typography.Link onClick={() => setSelectedPath(i.path)}>选中</Typography.Link>
-                      ),
-                    },
-                  ]}
-                />
-                {iface && (
-                  <div style={{ marginTop: 10, padding: "7px 10px", background: "var(--ant-color-fill-quaternary)", borderRadius: 8 }}>
-                    <Text type="secondary" copyable={{ text: iface.path }} style={{ fontSize: 11, wordBreak: "break-all" }}>
-                      {iface.path}
-                    </Text>
+              {card(
+                "接口列表",
+                <span className="text-[11px] text-muted">{selected.interfaces.length} 个 collection</span>,
+                <>
+                  <div className="overflow-x-auto">
+                    <table className="debug-table">
+                      <thead>
+                        <tr>
+                          <th>Usage</th>
+                          <th>接口</th>
+                          <th>In</th>
+                          <th>Out</th>
+                          <th>Feat</th>
+                          <th>Report ID</th>
+                          <th />
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {selected.interfaces.map((i) => (
+                          <tr key={i.path} data-active={i.path === iface?.path}>
+                            <td className="mono whitespace-nowrap">
+                              {u16(i.usagePage)}:{u16(i.usage)}
+                            </td>
+                            <td>{i.interfaceNumber >= 0 ? i.interfaceNumber : "—"}</td>
+                            <td>{i.inputLen}</td>
+                            <td>{i.outputLen}</td>
+                            <td>{i.featureLen}</td>
+                            <td className="mono">
+                              {i.reportIds.length
+                                ? i.reportIds.map((x) => x.toString(16).padStart(2, "0")).join(",")
+                                : "—"}
+                            </td>
+                            <td>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-6 min-w-0 px-1 text-[11px]"
+                                onPress={() => setSelectedPath(i.path)}
+                              >
+                                选中
+                              </Button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
-                )}
-              </Card>
+                  {iface && (
+                    <div className="mt-2.5 rounded-lg bg-surface-secondary px-2.5 py-1.5">
+                      <span className="mono break-all text-[11px] text-muted">{iface.path}</span>
+                    </div>
+                  )}
+                </>,
+              )}
 
               {/* Feature / Report ID */}
-              <Card
-                size="small"
-                title="Feature Report 转储 / Report ID 探测"
-                extra={
-                  <Space size={6}>
-                    <Button size="small" loading={busy} disabled={!iface} onClick={() => void probeIds()}>探测 Report ID</Button>
-                    <Button size="small" loading={busy} disabled={!iface} onClick={() => void runAulaDiagnose()}>AULA 握手诊断</Button>
-                    <Button size="small" loading={busy} disabled={!iface} onClick={() => void dumpFeature(firstRid)}>
-                      转储 0x{firstRid.toString(16).padStart(2, "0").toUpperCase()}
-                    </Button>
-                  </Space>
-                }
-              >
-                {reportIds.length > 0 && (
-                  <Space wrap size={6}>
-                    {nonZeroIds.map((rr) => (
-                      <Tag key={rr.reportId} style={{ cursor: "pointer" }} onClick={() => void dumpFeature(rr.reportId)}>
-                        RID 0x{rr.reportId.toString(16).padStart(2, "0").toUpperCase()}
-                      </Tag>
-                    ))}
-                    {nonZeroIds.length === 0 && <Text type="secondary" style={{ fontSize: 12 }}>没有非全零的 Feature Report</Text>}
-                  </Space>
-                )}
-                {aulaLog && <pre className="hexbox">{aulaLog}</pre>}
-                {featureDump && (
-                  <pre className={"hexbox" + (featureDump.ok ? "" : " err")}>
-                    {featureDump.ok ? featureDump.data || "(空)" : "读取失败：" + featureDump.err}
-                  </pre>
-                )}
-              </Card>
+              {card(
+                "Feature Report 转储 / Report ID 探测",
+                <>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    isDisabled={!iface || busy}
+                    onPress={() => void probeIds()}
+                  >
+                    探测 Report ID
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    isDisabled={!iface || busy}
+                    onPress={() => void runAulaDiagnose()}
+                  >
+                    AULA 握手诊断
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    isDisabled={!iface || busy}
+                    onPress={() => void dumpFeature(firstRid)}
+                  >
+                    转储 0x{firstRid.toString(16).padStart(2, "0").toUpperCase()}
+                  </Button>
+                </>,
+                <>
+                  {reportIds.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {nonZeroIds.map((rr) => (
+                        <Chip
+                          key={rr.reportId}
+                          size="sm"
+                          variant="soft"
+                          color="accent"
+                          className="cursor-pointer"
+                          onClick={() => void dumpFeature(rr.reportId)}
+                        >
+                          RID 0x{rr.reportId.toString(16).padStart(2, "0").toUpperCase()}
+                        </Chip>
+                      ))}
+                      {nonZeroIds.length === 0 && (
+                        <span className="text-xs text-muted">没有非全零的 Feature Report</span>
+                      )}
+                    </div>
+                  )}
+                  {aulaLog && <pre className="hexbox">{aulaLog}</pre>}
+                  {featureDump && (
+                    <pre className={"hexbox" + (featureDump.ok ? "" : " err")}>
+                      {featureDump.ok ? featureDump.data || "(空)" : "读取失败：" + featureDump.err}
+                    </pre>
+                  )}
+                </>,
+              )}
 
               {/* 试发命令 */}
-              <Card size="small" title="试发命令" extra={<Text type="secondary" style={{ fontSize: 11 }}>HEX，空格分隔</Text>}>
-                <Space.Compact style={{ width: "100%" }}>
-                  <Input
-                    value={hexInput}
-                    onChange={(e) => setHexInput(e.target.value)}
-                    placeholder="55 65 01 00 ..."
-                    className="mono"
-                  />
-                  <Button type="primary" loading={busy} disabled={!iface} onClick={() => void send()}>发送</Button>
-                </Space.Compact>
-                <Space wrap size={6} style={{ marginTop: 10 }}>
-                  <Text type="secondary" style={{ fontSize: 11 }}>常用：</Text>
-                  {QUICK.map(([label, bytes]) => (
-                    <Tag key={label} style={{ cursor: "pointer" }} onClick={() => void quickSend(bytes)}>{label}</Tag>
-                  ))}
-                </Space>
-                {sendResult && (
-                  <div style={{ marginTop: 10 }}>
-                    <Text type={sendResult.ok ? "success" : "danger"} style={{ fontSize: 12 }}>
-                      {sendResult.ok ? "写入成功" : "写入失败：" + sendResult.error} · {sendResult.elapsedMs}ms
-                    </Text>
-                    <div><Text type="secondary" style={{ fontSize: 11 }}>发送：{hex(sendResult.sent)}</Text></div>
-                    {sendResult.received.length === 0 && <Text type="secondary" style={{ fontSize: 11 }}>无回复</Text>}
-                    {sendResult.received.map((rr, i) => <pre key={i} className="hexbox">{hex(rr)}</pre>)}
+              {card(
+                "试发命令",
+                <span className="text-[11px] text-muted">HEX，空格分隔</span>,
+                <>
+                  <div className="flex w-full gap-1.5">
+                    <input
+                      value={hexInput}
+                      onChange={(e) => setHexInput(e.target.value)}
+                      placeholder="55 65 01 00 ..."
+                      className="mono min-w-0 flex-1 rounded-lg border border-border bg-surface-secondary px-2.5 py-1.5 text-xs text-foreground outline-none focus:border-accent"
+                    />
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      isDisabled={!iface || busy}
+                      onPress={() => void send()}
+                    >
+                      发送
+                    </Button>
                   </div>
-                )}
-              </Card>
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] text-muted">常用：</span>
+                    {QUICK.map(([label, bytes]) => (
+                      <Chip
+                        key={label}
+                        size="sm"
+                        variant="secondary"
+                        className="cursor-pointer"
+                        onClick={() => void quickSend(bytes)}
+                      >
+                        {label}
+                      </Chip>
+                    ))}
+                  </div>
+                  {sendResult && (
+                    <div className="mt-2.5">
+                      <span
+                        className={`text-xs ${sendResult.ok ? "text-success" : "text-danger"}`}
+                      >
+                        {sendResult.ok ? "写入成功" : "写入失败：" + sendResult.error} · {sendResult.elapsedMs}ms
+                      </span>
+                      <div className="text-[11px] text-muted">发送：{hex(sendResult.sent)}</div>
+                      {sendResult.received.length === 0 && (
+                        <span className="text-[11px] text-muted">无回复</span>
+                      )}
+                      {sendResult.received.map((rr, i) => (
+                        <pre key={i} className="hexbox">
+                          {hex(rr)}
+                        </pre>
+                      ))}
+                    </div>
+                  )}
+                </>,
+              )}
 
               {/* 协议标定 */}
-              <Card
-                size="small"
-                title="协议探测与手动标定"
-                extra={<Button type="primary" size="small" loading={busy} onClick={() => void runDiagnose()}>跑遍所有协议</Button>}
-              >
-                <Space wrap size={6}>
-                  {protocols.map((p) => (
-                    <Tag.CheckableTag key={p.id} checked={protocolId === p.id} onChange={() => void runTry(p.id)}>
-                      {p.name}
-                    </Tag.CheckableTag>
-                  ))}
-                </Space>
-                {probeResult && (
-                  <Alert
-                    style={{ marginTop: 10 }}
-                    type={probeResult.ok ? "success" : "error"}
-                    showIcon
-                    message={
-                      probeResult.ok
-                        ? `${probeResult.name}：读到 ${probeResult.percent}% · ${probeResult.elapsedMs}ms`
-                        : `${probeResult.name}：${probeResult.detail} · ${probeResult.elapsedMs}ms`
-                    }
-                    action={
-                      probeResult.ok ? (
-                        <Button size="small" onClick={() => void runCalibrate(probeResult.protocol)}>标定</Button>
-                      ) : undefined
-                    }
-                  />
-                )}
-                {diagnose.length > 0 && (
-                  <Table
-                    style={{ marginTop: 12 }}
-                    size="small"
-                    pagination={false}
-                    rowKey="protocol"
-                    dataSource={diagnose}
-                    rowClassName={(rec) => (rec.ok ? "ant-table-row-selected" : "")}
-                    columns={[
-                      { title: "协议", dataIndex: "name", width: 160 },
-                      { title: "结果", dataIndex: "detail", render: (v: string) => <span className="mono" style={{ fontSize: 11 }}>{v}</span> },
-                      { title: "电量", dataIndex: "percent", width: 70, render: (v: number | null) => (v != null ? v + "%" : "—") },
-                      { title: "耗时", dataIndex: "elapsedMs", width: 70, render: (v: number) => v + "ms" },
-                      {
-                        title: "",
-                        width: 60,
-                        render: (_: unknown, rec: ProtocolTry) =>
-                          rec.ok ? <Typography.Link onClick={() => void runCalibrate(rec.protocol)}>标定</Typography.Link> : null,
-                      },
-                    ]}
-                  />
-                )}
-              </Card>
-            </Space>
+              {card(
+                "协议探测与手动标定",
+                <Button
+                  size="sm"
+                  variant="primary"
+                  isDisabled={busy}
+                  onPress={() => void runDiagnose()}
+                >
+                  跑遍所有协议
+                </Button>,
+                <>
+                  <div className="flex flex-wrap gap-1.5">
+                    {protocols.map((pr) => (
+                      <Chip
+                        key={pr.id}
+                        size="sm"
+                        variant={protocolId === pr.id ? "primary" : "secondary"}
+                        color={protocolId === pr.id ? "accent" : "default"}
+                        className="cursor-pointer"
+                        onClick={() => void runTry(pr.id)}
+                      >
+                        {pr.name}
+                      </Chip>
+                    ))}
+                  </div>
+                  {probeResult && (
+                    <div className="mt-2.5">
+                      <Notice
+                        tone={probeResult.ok ? "ok" : "error"}
+                        text={
+                          probeResult.ok
+                            ? `${probeResult.name}：读到 ${probeResult.percent}% · ${probeResult.elapsedMs}ms`
+                            : `${probeResult.name}：${probeResult.detail} · ${probeResult.elapsedMs}ms`
+                        }
+                      />
+                      {probeResult.ok && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          isDisabled={busy}
+                          onPress={() => void runCalibrate(probeResult.protocol)}
+                        >
+                          标定为该协议
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                  {diagnose.length > 0 && (
+                    <div className="mt-3 overflow-x-auto">
+                      <table className="debug-table">
+                        <thead>
+                          <tr>
+                            <th>协议</th>
+                            <th>结果</th>
+                            <th>电量</th>
+                            <th>耗时</th>
+                            <th />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {diagnose.map((rec) => (
+                            <tr key={rec.protocol} data-ok={rec.ok}>
+                              <td className="whitespace-nowrap">{rec.name}</td>
+                              <td className="mono">{rec.detail}</td>
+                              <td>{rec.percent != null ? rec.percent + "%" : "—"}</td>
+                              <td>{rec.elapsedMs}ms</td>
+                              <td>
+                                {rec.ok && (
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    className="h-6 min-w-0 px-1 text-[11px]"
+                                    isDisabled={busy}
+                                    onPress={() => void runCalibrate(rec.protocol)}
+                                  >
+                                    标定
+                                  </Button>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </>,
+              )}
+            </div>
           )}
         </div>
-      </Flex>
-    </Flex>
+      </div>
+    </div>
   );
 }

@@ -1,38 +1,44 @@
 import {
-  AimOutlined,
-  ControlOutlined,
-  CustomerServiceOutlined,
-  DesktopOutlined,
-  LaptopOutlined,
-  QuestionCircleOutlined,
-  SoundOutlined,
-  UsbOutlined,
-} from "@ant-design/icons";
-import type { CSSProperties, ReactNode } from "react";
+  BoltIcon,
+  ComputerDesktopIcon,
+  CursorArrowRaysIcon,
+  DeviceTabletIcon,
+  MusicalNoteIcon,
+  QuestionMarkCircleIcon,
+  RectangleGroupIcon,
+  SignalIcon,
+  SpeakerWaveIcon,
+} from "@heroicons/react/24/outline";
+import type { ReactNode } from "react";
 
 /**
- * 设备类型图标 —— 全部来自 @ant-design/icons，不用 emoji / 自绘 SVG。
- * 鼠标：Aim（指向/定位）；键盘：笔记本；一体机：桌面；耳机：客服耳机；接收器：USB；
- * 手柄：Control；蓝牙耳机/真无线：Sound。
+ * 设备类型图标 —— 全部来自 @heroicons/react（HeroUI 官方示例的图标集），不用 emoji / 自绘 SVG。
+ * 鼠标：CursorArrowRays；键盘：ComputerDesktop；一体机：RectangleGroup；耳机：MusicalNote；
+ * 接收器：Signal；手柄：DeviceTablet；蓝牙耳塞：SpeakerWave；充电/低电量角标：Bolt。
  */
-export function deviceIcon(kind: string, style?: CSSProperties): ReactNode {
-  const props = { style };
+export function deviceIcon(kind: string, className = "size-4"): ReactNode {
+  const props = { className };
   switch (kind) {
-    case "headset":
-      return <CustomerServiceOutlined {...props} />;
     case "mouse":
-      return <AimOutlined {...props} />;
+      return <CursorArrowRaysIcon {...props} />;
     case "keyboard":
-      return <LaptopOutlined {...props} />;
+      return <ComputerDesktopIcon {...props} />;
     case "combo":
-      return <DesktopOutlined {...props} />;
+      return <RectangleGroupIcon {...props} />;
+    case "headset":
+      return <MusicalNoteIcon {...props} />;
     case "receiver":
-      return <UsbOutlined {...props} />;
+      return <SignalIcon {...props} />;
     case "controller":
-      return <ControlOutlined {...props} />;
+      return <DeviceTabletIcon {...props} />;
     case "earbuds":
-      return <SoundOutlined {...props} />;
+      return <SpeakerWaveIcon {...props} />;
     default:
-      return <QuestionCircleOutlined {...props} />;
+      return <QuestionMarkCircleIcon {...props} />;
   }
+}
+
+/** 小闪电图标（充电 / 低电量提示共用） */
+export function Bolt({ className = "size-3.5" }: { className?: string }): ReactNode {
+  return <BoltIcon className={className} />;
 }

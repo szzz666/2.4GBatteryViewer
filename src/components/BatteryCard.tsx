@@ -1,10 +1,7 @@
-import { Card, Progress, Space, Tag, Tooltip, Typography } from "antd";
-import { ThunderboltFilled } from "@ant-design/icons";
+import { Card, Chip, ProgressBar } from "@heroui/react";
 import type { DeviceSnapshot } from "../types";
-import { levelColor } from "../theme";
-import { deviceIcon } from "../icons";
-
-const { Text } = Typography;
+import { levelColor, levelTone } from "../theme";
+import { Bolt, deviceIcon } from "../icons";
 
 const STATE_LABEL: Record<string, string> = {
   charging: "充电中",
@@ -32,102 +29,93 @@ export function BatteryCard({ snap, onOpenDebug }: Props) {
   const percent = reading?.percent ?? null;
   const state = reading?.state ?? "unknown";
   const color = levelColor(percent);
-
-  const tags = [];
-  if (state === "charging") {
-    tags.push(
-      <Tag key="c" color="processing" icon={<ThunderboltFilled />}>
-        充电中
-      </Tag>,
-    );
-  }
-  if (state === "full") tags.push(<Tag key="f" color="success">已充满</Tag>);
+  const tone = levelTone(percent);
 
   return (
-    <Card
-      size="small"
-      style={{ marginBottom: 12, borderColor: percent == null ? undefined : color + "40" }}
-      styles={{ body: { padding: 14 } }}
-    >
-      <Space align="start" style={{ width: "100%", justifyContent: "space-between" }}>
-        <Space align="start" size={10}>
+    <Card className="mb-3 gap-0 border border-border/60 bg-surface px-3.5 py-3 shadow-none backdrop-blur">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex items-start gap-2.5">
           <span
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: 9,
-              display: "grid",
-              placeItems: "center",
-              fontSize: 16,
-              background: color + "22",
-              color,
-            }}
+            className="grid size-9 shrink-0 place-items-center rounded-[10px]"
+            style={{ background: color + "22", color }}
           >
             {deviceIcon(device.kind)}
           </span>
-          <div>
-            <Text strong style={{ fontSize: 14 }}>
-              {device.name}
-            </Text>
-            <div>
-              <Text type="secondary" style={{ fontSize: 11 }}>
-                {device.manufacturer ? `${device.manufacturer} · ` : ""}
-                {device.vendorId.toString(16).toUpperCase().padStart(4, "0")}:
-                {device.productId.toString(16).toUpperCase().padStart(4, "0")}
-              </Text>
+          <div className="min-w-0">
+            <div className="truncate text-sm font-semibold text-foreground">{device.name}</div>
+            <div className="truncate text-[11px] text-muted">
+              {device.manufacturer ? `${device.manufacturer} · ` : ""}
+              {device.vendorId.toString(16).toUpperCase().padStart(4, "0")}:
+              {device.productId.toString(16).toUpperCase().padStart(4, "0")}
             </div>
           </div>
-        </Space>
-        <Space size={4}>{tags}</Space>
-      </Space>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          {state === "charging" && (
+            <Chip size="sm" color="accent" variant="soft">
+              <Bolt /> 充电中
+            </Chip>
+          )}
+          {state === "full" && (
+            <Chip size="sm" color="success" variant="soft">
+              已充满
+            </Chip>
+          )}
+        </div>
+      </div>
 
-      {percent === null ? (
-        <div style={{ marginTop: 12 }}>
-          <Space size={6} align="center">
-            <Tag color="warning" style={{ marginInlineEnd: 0 }}>
+      {percent == null ? (
+        <div className="mt-3">
+          <div className="flex items-center gap-1.5">
+            <Chip size="sm" color="warning" variant="soft">
               未读取
-            </Tag>
-            <Text style={{ fontSize: 13, fontWeight: 550 }}>未能读取电量</Text>
-          </Space>
-          <div style={{ marginTop: 4 }}>
-            <Text type="secondary" style={{ fontSize: 12 }}>
-              {reading?.note ?? "该设备未提供协议，或处于休眠状态"}
-            </Text>
+            </Chip>
+            <span className="text-[13px] font-medium text-foreground">未能读取电量</span>
           </div>
+          <p className="mt-1 text-xs leading-relaxed text-muted">
+            {reading?.note ?? "该设备未提供协议，或处于休眠状态"}
+          </p>
           {onOpenDebug && (
-            <Typography.Link style={{ fontSize: 12, marginTop: 6, display: "inline-block" }} onClick={onOpenDebug}>
+            <button
+              type="button"
+              onClick={onOpenDebug}
+              className="mt-1.5 text-xs font-medium text-accent hover:underline"
+            >
               打开调试台手动标定 →
-            </Typography.Link>
+            </button>
           )}
         </div>
       ) : (
-        <div style={{ marginTop: 10 }}>
-          <Space align="baseline" size={4}>
-            <span style={{ fontSize: 40, fontWeight: 650, lineHeight: 1, color }}>{percent}</span>
-            <span style={{ fontSize: 15, color }}>%</span>
-            <Text type="secondary" style={{ fontSize: 12, marginLeft: 6 }}>
-              {STATE_LABEL[state]}
-            </Text>
-          </Space>
-          <Progress
-            percent={percent}
-            showInfo={false}
-            strokeColor={color}
-            trailColor="rgba(128,128,128,0.18)"
-            size={["100%", 8]}
-            style={{ margin: "8px 0 6px" }}
-          />
-          <Space style={{ width: "100%", justifyContent: "space-between" }} size={8}>
-            <Tooltip title={reading?.source}>
-              <Text type="secondary" style={{ fontSize: 11 }} ellipsis>
-                数据来源：{reading?.source}
-              </Text>
-            </Tooltip>
-            <Text type="secondary" style={{ fontSize: 11, whiteSpace: "nowrap" }}>
+        <div className="mt-2.5">
+          <div className="flex items-baseline gap-1">
+            <span className="text-[38px] font-semibold leading-none tabular-nums" style={{ color }}>
+              {percent}
+            </span>
+            <span className="text-[15px]" style={{ color }}>
+              %
+            </span>
+            <span className="ml-1.5 text-xs text-muted">{STATE_LABEL[state]}</span>
+          </div>
+          <ProgressBar
+            aria-label="电量"
+            value={percent}
+            color={tone === "default" ? "default" : tone}
+            size="sm"
+            className="my-2"
+          >
+            <ProgressBar.Track>
+              <ProgressBar.Fill style={{ background: color }} />
+            </ProgressBar.Track>
+          </ProgressBar>
+          <div className="flex items-center justify-between gap-2">
+            <span className="mono min-w-0 truncate text-[11px] text-muted" title={reading?.source}>
+              数据来源：{reading?.source}
+            </span>
+            <span className="shrink-0 text-[11px] text-muted">
               {reading?.voltageMv ? `${(reading.voltageMv / 1000).toFixed(2)}V · ` : ""}
               {timeAgo(reading?.updatedAt ?? 0)}
-            </Text>
-          </Space>
+            </span>
+          </div>
         </div>
       )}
     </Card>

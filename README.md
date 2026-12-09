@@ -1,6 +1,6 @@
 # 2.4G Battery Viewer
 
-Windows 上的 2.4G 无线外设电量监视器。Tauri 2 + React 19 + **Ant Design 5** + Rust。
+Windows 上的 2.4G 无线外设电量监视器。Tauri 2 + React 19 + **HeroUI v3**（Tailwind CSS v4）+ Rust。
 
 ![简洁面板](docs/panel.png)
 
@@ -223,7 +223,7 @@ battery-viewer.exe --silent    # 只驻留托盘（开机自启用）
 
 ## 界面约定
 
-- **所有图标都来自 `@ant-design/icons`**，不用 emoji、不画自绘 SVG；设备类型统一走 `src/icons.tsx` 的 `deviceIcon()`
+- **所有图标都来自 `@heroicons/react`**（HeroUI 官方示例的图标集），不用 emoji、不画自绘 SVG；设备类型统一走 `src/icons.tsx` 的 `deviceIcon()`
   （鼠标 Aim、键盘笔记本、一体机桌面、耳机客服、接收器 USB）
 - **调试台和设置用不同图标**：调试台 `BugOutlined`，设置 `SettingOutlined`
 - **悬浮框按钮不带 Tooltip**：气泡会盖住按钮、抢走点击，三个按钮改成纯图标 + 固定热区
@@ -236,7 +236,7 @@ battery-viewer.exe --silent    # 只驻留托盘（开机自启用）
 图标不是 Tauri 默认的那张了，改成和界面同一套视觉：**渐变圆角方块 + 白色闪电**（就是面板左上角那个徽标）。
 
 ```
-src-tauri/app-icon.png     ← 1024×1024 源图（圆角方块 #4f9cf9→#7c5cff + antd ThunderboltFilled）
+src-tauri/app-icon.png     ← 1024×1024 源图（圆角方块 #4f9cf9→#7c5cff + 闪电图形）
 src-tauri/icons/           ← 由 tauri icon 生成：32/128/256 png、icon.ico、icon.icns、StoreLogo…
 ```
 

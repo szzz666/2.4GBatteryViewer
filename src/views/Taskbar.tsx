@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ThunderboltFilled } from "@ant-design/icons";
+import { BoltIcon } from "@heroicons/react/24/outline";
 import { api, onSnapshot } from "../api";
 import { deviceIcon } from "../icons";
 import type { AppSettings, DeviceSnapshot, SnapshotEvent } from "../types";
@@ -217,7 +217,7 @@ export function Taskbar({ snapshot: outer, settings }: Props) {
               {p == null ? "" : <small style={{ fontSize: 9 * scale, opacity: 0.75 }}>%</small>}
             </span>
             {snap.reading?.state === "charging" && (
-              <ThunderboltFilled style={{ fontSize: 9 * scale, color: "#fbbf24" }} />
+              <BoltIcon style={{ width: 9 * scale, color: "#fbbf24" }} />
             )}
           </span>
         );

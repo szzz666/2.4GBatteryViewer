@@ -1,23 +1,21 @@
-import { useMemo, useState } from "react";
-import { Badge, Button, Drawer, Empty, Flex, Space, Tooltip, Typography } from "antd";
+import { useMemo } from "react";
+import { Button, Drawer, EmptyState, Spinner, Tooltip, useOverlayState } from "@heroui/react";
 import {
-  ReloadOutlined,
-  SettingOutlined,
-  BorderOutlined,
-  LaptopOutlined,
-  CloudSyncOutlined,
-  EyeInvisibleOutlined,
-  CheckCircleFilled,
-  LoadingOutlined,
-  BugOutlined,
-  ThunderboltFilled,
-} from "@ant-design/icons";
+  ArrowPathIcon,
+  ArrowPathRoundedSquareIcon,
+  BugAntIcon,
+  CheckCircleIcon,
+  Cog6ToothIcon,
+  ComputerDesktopIcon,
+  EyeSlashIcon,
+  SignalIcon,
+  XMarkIcon,
+} from "@heroicons/react/24/outline";
 import type { AppSettings, SnapshotEvent } from "../types";
 import { BatteryCard } from "../components/BatteryCard";
 import { SettingsPanel } from "../components/Settings";
+import { Bolt } from "../icons";
 import type { SaveState } from "../App";
-
-const { Text } = Typography;
 
 interface Props {
   snapshot: SnapshotEvent | null;
@@ -51,7 +49,12 @@ export function Panel({
   onFlushSave,
   onResetSettings,
 }: Props) {
-  const [showSettings, setShowSettings] = useState(false);
+  const drawer = useOverlayState({
+    onOpenChange: (open) => {
+      if (!open) onFlushSave();
+    },
+  });
+
   const all = snapshot?.devices ?? [];
   const devices = all.filter((d) => !d.hidden);
   const hiddenDevices = all.filter((d) => d.hidden);
@@ -73,94 +76,95 @@ export function Panel({
   const restore = (key: string) => onPatch({ hidden: settings.hidden.filter((k) => k !== key) });
 
   return (
-    <Flex vertical style={{ height: "100%", minHeight: 0, overflow: "hidden" }}>
+    <div className="flex h-full min-h-0 flex-col overflow-hidden">
       {/* 顶栏 */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          padding: "14px 16px 12px",
-          borderBottom: "1px solid var(--ant-color-border-secondary)",
-          flex: "none",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flex: "none" }}>
-          <span
-            style={{
-              width: 36,
-              height: 36,
-              flex: "none",
-              borderRadius: 10,
-              display: "grid",
-              placeItems: "center",
-              background: "linear-gradient(135deg,#4f9cf9,#7c5cff)",
-              color: "#fff",
-              fontSize: 18,
-            }}
-          >
-            <ThunderboltFilled />
+      <div className="flex flex-none items-center justify-between gap-3 border-b border-border/60 px-4 pb-3 pt-3.5">
+        <div className="flex flex-none items-center gap-2.5">
+          <span className="grid size-9 flex-none place-items-center rounded-[10px] bg-gradient-to-br from-accent to-[#7c5cff] text-white">
+            <Bolt className="size-4" />
           </span>
           <div>
-            <div style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.35, color: "var(--ant-color-text)", whiteSpace: "nowrap" }}>
+            <div className="whitespace-nowrap text-[15px] font-semibold leading-tight text-foreground">
               2.4G 外设电量
             </div>
-            <div style={{ fontSize: 11, lineHeight: 1.35, color: "var(--ant-color-text-tertiary)", whiteSpace: "nowrap" }}>
+            <div className="whitespace-nowrap text-[11px] leading-tight text-muted">
               {sorted.length} 台设备
-              {avg !== null ? " · 平均 " + avg + "%" : ""}
+              {avg !== null ? ` · 平均 ${avg}%` : ""}
               {snapshot?.scanning ? " · 扫描中…" : ""}
             </div>
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: 6, flex: "none" }}>
-          <Tooltip title="立即刷新（会重新探测所有协议）">
-            <Button shape="circle" icon={<ReloadOutlined />} onClick={onRefresh} />
-          </Tooltip>
-          <Tooltip title={settings.taskbarEnabled ? "关闭任务栏显示" : "显示到任务栏"}>
-            <Button
-              shape="circle"
-              type={settings.taskbarEnabled ? "primary" : "default"}
-              icon={<BorderOutlined />}
-              onClick={() => onPatch({ taskbarEnabled: !settings.taskbarEnabled })}
-            />
-          </Tooltip>
-          <Tooltip title={settings.floatVisible ? "关闭悬浮框" : "显示悬浮框"}>
-            <Button
-              shape="circle"
-              type={settings.floatVisible ? "primary" : "default"}
-              icon={<LaptopOutlined />}
-              onClick={() => onPatch({ floatVisible: !settings.floatVisible })}
-            />
-          </Tooltip>
-          <Tooltip title="完整调试台">
-            <Button shape="circle" icon={<BugOutlined />} onClick={onOpenDebug} />
-          </Tooltip>
+        <div className="flex flex-none items-center gap-1.5">
+          <Tooltip.Root>
+            <Tooltip.Trigger>
+              <Button isIconOnly size="sm" variant="outline" aria-label="刷新" onPress={onRefresh}>
+                <ArrowPathIcon className="size-4" />
+              </Button>
+            </Tooltip.Trigger>
+            <Tooltip.Content>立即刷新（会重新探测所有协议）</Tooltip.Content>
+          </Tooltip.Root>
+
+          <Tooltip.Root>
+            <Tooltip.Trigger>
+              <Button
+                isIconOnly
+                size="sm"
+                variant={settings.taskbarEnabled ? "primary" : "outline"}
+                aria-label="任务栏显示"
+                onPress={() => onPatch({ taskbarEnabled: !settings.taskbarEnabled })}
+              >
+                <SignalIcon className="size-4" />
+              </Button>
+            </Tooltip.Trigger>
+            <Tooltip.Content>{settings.taskbarEnabled ? "关闭任务栏显示" : "显示到任务栏"}</Tooltip.Content>
+          </Tooltip.Root>
+
+          <Tooltip.Root>
+            <Tooltip.Trigger>
+              <Button
+                isIconOnly
+                size="sm"
+                variant={settings.floatVisible ? "primary" : "outline"}
+                aria-label="悬浮框"
+                onPress={() => onPatch({ floatVisible: !settings.floatVisible })}
+              >
+                <ComputerDesktopIcon className="size-4" />
+              </Button>
+            </Tooltip.Trigger>
+            <Tooltip.Content>{settings.floatVisible ? "关闭悬浮框" : "显示悬浮框"}</Tooltip.Content>
+          </Tooltip.Root>
+
+          <Tooltip.Root>
+            <Tooltip.Trigger>
+              <Button isIconOnly size="sm" variant="outline" aria-label="调试台" onPress={onOpenDebug}>
+                <BugAntIcon className="size-4" />
+              </Button>
+            </Tooltip.Trigger>
+            <Tooltip.Content>完整调试台</Tooltip.Content>
+          </Tooltip.Root>
         </div>
       </div>
 
       {/* 设备列表 */}
-      <div style={{ flex: "1 1 0", minHeight: 0, overflowY: "auto", overflowX: "hidden", padding: "12px 16px 16px" }}>
+      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-4 pt-3">
         {sorted.length === 0 ? (
-          <Empty
-            style={{ marginTop: 50 }}
-            description={
-              hiddenDevices.length > 0
-                ? "所有设备都被隐藏了（" + hiddenDevices.length + " 台）"
-                : "没有检测到支持的外设"
-            }
-          >
+          <EmptyState className="mt-12 flex flex-col items-center gap-3 px-4 text-center">
+            <p className="text-sm text-muted">
+              {hiddenDevices.length > 0
+                ? `所有设备都被隐藏了（${hiddenDevices.length} 台）`
+                : "没有检测到支持的外设"}
+            </p>
             {hiddenDevices.length > 0 ? (
-              <Button type="primary" onClick={() => onPatch({ hidden: [] })}>
+              <Button variant="primary" onPress={() => onPatch({ hidden: [] })}>
                 全部恢复显示
               </Button>
             ) : (
-              <Button type="primary" icon={<CloudSyncOutlined />} onClick={onRescan}>
-                重新扫描
+              <Button variant="primary" onPress={onRescan}>
+                <ArrowPathRoundedSquareIcon className="size-4" /> 重新扫描
               </Button>
             )}
-          </Empty>
+          </EmptyState>
         ) : (
           sorted.map((snap) => (
             <BatteryCard key={snap.device.key} snap={snap} onOpenDebug={onOpenDebug} />
@@ -168,108 +172,101 @@ export function Panel({
         )}
 
         {hiddenDevices.length > 0 && (
-          <div
-            style={{
-              marginTop: 8,
-              padding: "10px 12px",
-              borderRadius: 10,
-              border: "1px dashed var(--ant-color-border)",
-            }}
-          >
-            <Space size={6} style={{ marginBottom: 8 }}>
-              <EyeInvisibleOutlined style={{ color: "var(--ant-color-text-tertiary)" }} />
-              <Text type="secondary" style={{ fontSize: 12 }}>
-                已隐藏 {hiddenDevices.length} 台设备
-              </Text>
-              <Typography.Link style={{ fontSize: 12 }} onClick={() => onPatch({ hidden: [] })}>
+          <div className="mt-2 rounded-[10px] border border-dashed border-border px-3 py-2.5">
+            <div className="mb-2 flex items-center gap-1.5">
+              <EyeSlashIcon className="size-4 text-muted" />
+              <span className="text-xs text-muted">已隐藏 {hiddenDevices.length} 台设备</span>
+              <button
+                type="button"
+                className="text-xs font-medium text-accent hover:underline"
+                onClick={() => onPatch({ hidden: [] })}
+              >
                 全部恢复
-              </Typography.Link>
-            </Space>
-            <Flex vertical gap={4}>
+              </button>
+            </div>
+            <div className="flex flex-col gap-1">
               {hiddenDevices.map((d) => (
-                <Flex key={d.device.key} align="center" justify="space-between" gap={8}>
-                  <Text type="secondary" ellipsis style={{ fontSize: 12 }}>
-                    {d.device.name}
-                  </Text>
-                  <Typography.Link style={{ fontSize: 12, whiteSpace: "nowrap" }} onClick={() => restore(d.device.key)}>
+                <div key={d.device.key} className="flex items-center justify-between gap-2">
+                  <span className="truncate text-xs text-muted">{d.device.name}</span>
+                  <button
+                    type="button"
+                    className="shrink-0 text-xs font-medium text-accent hover:underline"
+                    onClick={() => restore(d.device.key)}
+                  >
                     恢复显示
-                  </Typography.Link>
-                </Flex>
+                  </button>
+                </div>
               ))}
-            </Flex>
+            </div>
           </div>
         )}
       </div>
 
       {/* 底栏 */}
-      <Flex
-        align="center"
-        justify="space-between"
-        style={{
-          padding: "8px 16px",
-          borderTop: "1px solid var(--ant-color-border-secondary)",
-          flex: "none",
-        }}
-      >
-        <Space size={6}>
-          <Badge status="processing" />
-          <Text type="secondary" style={{ fontSize: 11 }}>
+      <div className="flex flex-none items-center justify-between border-t border-border/60 px-4 py-2">
+        <div className="flex items-center gap-1.5">
+          <span className="size-2 rounded-full bg-accent" />
+          <span className="text-[11px] text-muted">
             每 {Math.round(settings.refreshMs / 1000)} 秒刷新
-          </Text>
+          </span>
           {saveState === "saved" && (
-            <Text type="success" style={{ fontSize: 11 }}>
-              <CheckCircleFilled /> 设置已保存
-            </Text>
+            <span className="flex items-center gap-1 text-[11px] text-success">
+              <CheckCircleIcon className="size-3.5" /> 设置已保存
+            </span>
           )}
           {saveState === "saving" && (
-            <Text type="secondary" style={{ fontSize: 11 }}>
-              <LoadingOutlined /> 保存中
-            </Text>
+            <span className="flex items-center gap-1 text-[11px] text-muted">
+              <Spinner size="sm" /> 保存中
+            </span>
           )}
-        </Space>
-        <Button type="link" size="small" icon={<SettingOutlined />} onClick={() => setShowSettings(true)}>
-          设置
+        </div>
+        <Button size="sm" variant="ghost" onPress={drawer.open}>
+          <Cog6ToothIcon className="size-4" /> 设置
         </Button>
-      </Flex>
+      </div>
 
-      <Drawer
-        title="设置"
-        placement="right"
-        width={368}
-        open={showSettings}
-        onClose={() => {
-          setShowSettings(false);
-          onFlushSave();
-        }}
-        styles={{ body: { paddingTop: 8 } }}
-        footer={
-          <Flex justify="space-between" align="center">
-            <Button danger type="text" size="small" onClick={onResetSettings}>
-              恢复默认
-            </Button>
-            <Button
-              type="primary"
-              onClick={() => {
-                onFlushSave();
-                setShowSettings(false);
-              }}
-            >
-              完成
-            </Button>
-          </Flex>
-        }
-      >
-        <SettingsPanel
-          settings={settings}
-          devices={all}
-          saveState={saveState}
-          onChange={onPatch}
-          onClose={() => {
-            setShowSettings(false);
-            onFlushSave();
-          }}
-        />
-      </Drawer>
-    </Flex>
+      <Drawer.Root state={drawer}>
+        <Drawer.Backdrop>
+          <Drawer.Content placement="right" className="w-[368px]">
+            <Drawer.Dialog>
+              <Drawer.Header>
+                <Drawer.Heading>设置</Drawer.Heading>
+                <Drawer.CloseTrigger aria-label="关闭">
+                  <XMarkIcon className="size-4" />
+                </Drawer.CloseTrigger>
+              </Drawer.Header>
+              <Drawer.Body>
+                <SettingsPanel
+                  settings={settings}
+                  devices={all}
+                  saveState={saveState}
+                  onChange={onPatch}
+                  onClose={() => {
+                    onFlushSave();
+                    drawer.close();
+                  }}
+                />
+              </Drawer.Body>
+              <Drawer.Footer>
+                <div className="flex w-full items-center justify-between">
+                  <Button variant="danger-soft" size="sm" onPress={onResetSettings}>
+                    恢复默认
+                  </Button>
+                  <Button
+                    variant="primary"
+                    onPress={() => {
+                      onFlushSave();
+                      drawer.close();
+                    }}
+                  >
+                    完成
+                  </Button>
+                </div>
+              </Drawer.Footer>
+            </Drawer.Dialog>
+          </Drawer.Content>
+        </Drawer.Backdrop>
+      </Drawer.Root>
+    </div>
   );
 }

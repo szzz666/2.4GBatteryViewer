@@ -1,5 +1,5 @@
 .hexbox {
-  background: var(--ant-color-fill-quaternary);
+  background: color-mix(in srgb, currentColor 6%, transparent);
   border-radius: 8px;
   padding: 10px;
   font-size: 11px;
@@ -11,4 +11,21 @@
   max-height: 220px;
   overflow: auto;
 }
-.hexbox.err { color: var(--ant-color-error); }
+.hexbox.err { color: var(--color-danger, #f87171); }
+
+.debug-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.debug-table th {
+  text-align: start;
+  font-weight: 600;
+  color: color-mix(in srgb, currentColor 55%, transparent);
+  padding: 5px 8px;
+  white-space: nowrap;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+.debug-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent);
+  vertical-align: top;
+}
+.debug-table tr[data-active="true"] td { background: color-mix(in srgb, var(--color-accent, #4f9cf9) 12%, transparent); }
+.debug-table tr[data-ok="true"] td { background: color-mix(in srgb, var(--color-success, #34d399) 12%, transparent); }
