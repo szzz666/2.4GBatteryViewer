@@ -91,6 +91,8 @@ battery-viewer.exe --silent    # 只驻留托盘（开机自启用）
 | **Evision 0x04** | `04 <seq lo> <seq hi> 1A 02` 查询（Redragon K1NG M999、AJAZZ AK992 同族） |
 | **SONiX 键盘** | `FF60:0061` 上的 `20 01` 查询；`0C45` 系退回 AJAZZ 的 `10 18` 设备信息（覆盖 40+ 键盘） |
 | **Compx 特征报告** | 17 字节只读 `08 04`：Feature→`09 04`，或输出→`08 04`；DAREU Togran 系用 Feature `0A` 帧 |
+| **PMO Hub / VIA 通道** | `36B0` 接收器 FF60:0061 上的 `AA 10` 开会话 → `AA 30` 取电量 → `AA 11` 关会话；URX / EVO80 走 VIA `08 00 07` |
+| **BeiYing（EWEADN / RK M3）** | 64 字节 Feature Report 3：`4F 81` 读电量（bit7 充电），`47 00` 先查鼠标是否在线 |
 | 标准 HID 电量 | Usage `0x06:0x20` / `0x85`，Feature 与 Input 都试 |
 
 协议选择顺序按 VID 决定，最后统一兜底；**手动标定**会写入 `settings.json` 的 `overrides`，优先于自动判断。

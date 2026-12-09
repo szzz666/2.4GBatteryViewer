@@ -1,5 +1,6 @@
 //! 协议引擎：把各种厂商私有/公开的 HID 电量协议统一成 Reading。
 pub mod aula;
+pub mod beiying;
 pub mod cm;
 pub mod compxfeat;
 pub mod evision;
@@ -9,6 +10,7 @@ pub mod machenike;
 pub mod msi;
 pub mod nordic;
 pub mod nuphy;
+pub mod pmo;
 pub mod razer;
 pub mod registry;
 pub mod rkmg;
@@ -93,6 +95,8 @@ pub const PROTOCOLS: &[ProtocolMeta] = &[
     ProtocolMeta { id: "evision", name: "Evision 0x04", description: "04 seq seq 1A 02 查询（Redragon / AJAZZ）" },
     ProtocolMeta { id: "sonix", name: "SONiX 键盘接收器", description: "FF60:0061 上的 20 01 查询；0C45 系用 10 18 设备信息" },
     ProtocolMeta { id: "compxfeat", name: "Compx 特征报告", description: "08 04 查询：Feature→09 04，或输出→08 04；DAREU 另有 Togran 0A 帧" },
+    ProtocolMeta { id: "pmo", name: "PMO Hub / VIA 通道", description: "36B0 接收器 FF60:0061 上的 AA 10/30/11 会话，或 VIA 08 00 07" },
+    ProtocolMeta { id: "beiying", name: "BeiYing（EWEADN / RK M3）", description: "Feature Report 3：4F 81 读电量，47 00 查在线" },
 ];
 
 pub fn meta(id: &str) -> Option<&'static ProtocolMeta> {
@@ -139,6 +143,8 @@ pub fn candidates(dev: &DeviceInfo, override_id: Option<&str>) -> Vec<&'static s
             v.push("xenta");
         }
         0x260d | 0x25a7 => v.push("compxfeat"),
+        0x372e => v.push("beiying"),
+        0x36b0 => v.push("pmo"),
         0x05ac | 0x0c45 | 0x342d | 0x36b0 | 0x6d66 | 0x362d | 0x55d4 => v.push("sonix"),
         0x03f0 => v.push("hyperx"),
         0x1b1c => v.push("corsair"),
@@ -254,6 +260,14 @@ pub fn pick_iface<'a>(dev: &'a DeviceInfo, proto: &str) -> Option<&'a HidInterfa
             .or_else(|| ifaces.iter().find(|i| i.usage_page == 0xff60 && i.usage == 0x0061))
             .or_else(|| ifaces.iter().find(|i| i.output_len >= 32 && i.input_len >= 32)),
         "compxfeat" => compxfeat::pick(ifaces),
+        "pmo" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff60 && i.usage == 0x0061 && i.output_len >= 33)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page == 0xff60 && i.usage == 0x0061)),
+        "beiying" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff00 && i.usage == 1 && i.feature_len >= 64)
+            .or_else(|| ifaces.iter().find(|i| i.feature_len >= 64)),
         "evision" => ifaces
             .iter()
             .find(|i| i.usage_page == 0xff1c && i.usage == 0x0092)
@@ -308,6 +322,8 @@ pub fn read_once(
         "msi" => msi::read(api, iface, timeout_ms),
         "evision" => evision::read(api, iface, timeout_ms),
         "sonix" => sonix::read(api, iface, timeout_ms),
+        "pmo" => pmo::read(api, iface, timeout_ms),
+        "beiying" => beiying::read(api, iface, timeout_ms),
         other => Err(format!("未知协议 {other}")),
     };
     let _ = started;
