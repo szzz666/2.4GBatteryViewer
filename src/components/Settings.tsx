@@ -108,10 +108,7 @@ export function SettingsPanel({ settings, devices, saveState, onChange }: Props)
       <Section title="自动刷新频率">
         <Segmented
           value={PRESETS.includes(seconds) ? seconds : -1}
-          options={[
-            ...PRESETS.map((s) => ({ label: s < 60 ? s + " 秒" : s / 60 + " 分钟", value: s })),
-            { label: "自定义", value: -1 },
-          ]}
+          options={PRESETS.map((s) => ({ label: s < 60 ? s + " 秒" : s / 60 + " 分钟", value: s }))}
           onChange={(v) => {
             if (v > 0) onChange({ refreshMs: v * 1000 });
           }}
@@ -307,7 +304,23 @@ function SliderRow({
         onChange={(v) => onChange(Number(Array.isArray(v) ? v[0] : v))}
         className="flex-1"
       >
-        <Slider.Track>
+        <Slider.Track
+          className="cursor-pointer"
+          onClick={(e) => {
+            // RAC 的滑块只有拖 thumb 才改变值，点轨道没反应；
+            // 这里补一个点轨道直接定位的行为（拖 thumb 的点击会被下面的判断放行）
+            const target = e.target as HTMLElement;
+            if (target.closest("input") || target.closest('[role="slider"]') || target.closest(".slider__thumb")) {
+              return;
+            }
+            const rect = e.currentTarget.getBoundingClientRect();
+            if (rect.width <= 0) return;
+            const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            const raw = min + ratio * (max - min);
+            const snapped = Math.round(raw / step) * step;
+            onChange(Math.min(max, Math.max(min, snapped)));
+          }}
+        >
           <Slider.Fill />
           <Slider.Thumb />
         </Slider.Track>

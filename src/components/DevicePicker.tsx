@@ -1,4 +1,5 @@
-import { Checkbox, EmptyState } from "@heroui/react";
+import { Button, EmptyState } from "@heroui/react";
+import { CheckIcon } from "@heroicons/react/24/outline";
 import type { DeviceSnapshot } from "../types";
 
 interface Props {
@@ -30,19 +31,28 @@ export function DevicePicker({ devices, selected, onChange, emptyHint, invert }:
         const on = selected.includes(d.device.key);
         const pct = d.reading?.percent;
         return (
-          <label
+          // 用 Button 而不是 CheckboxField：RAC 的 CheckboxField 在抽屉里点不动
+          // （onChange 不触发），整行 Button + 自绘勾选框最可靠，点击整行都生效。
+          <Button
             key={d.device.key}
-            className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-border/60 px-2.5 py-1.5 transition-colors data-[on=true]:border-accent/60 data-[on=true]:bg-accent/10"
-            data-on={on}
+            variant="ghost"
+            aria-pressed={on}
+            aria-label={d.device.name}
+            onPress={() => toggle(d.device.key, !on)}
+            className={
+              "flex h-auto w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 shadow-none " +
+              (on ? "border-accent/60 bg-accent/10" : "border-border/60 bg-transparent")
+            }
           >
             <span className="flex min-w-0 items-center gap-2">
-              <Checkbox isSelected={on} onChange={(v) => toggle(d.device.key, Boolean(v))}>
-                <Checkbox.Content>
-                  <Checkbox.Control className="rounded-md border border-border">
-                    <Checkbox.Indicator />
-                  </Checkbox.Control>
-                </Checkbox.Content>
-              </Checkbox>
+              <span
+                className={
+                  "grid size-4 shrink-0 place-items-center rounded-[5px] border " +
+                  (on ? "border-accent bg-accent text-white" : "border-border bg-transparent")
+                }
+              >
+                {on && <CheckIcon className="size-3" />}
+              </span>
               <span className="truncate text-xs text-foreground" title={d.device.name}>
                 {d.device.name}
               </span>
@@ -50,7 +60,7 @@ export function DevicePicker({ devices, selected, onChange, emptyHint, invert }:
             <span className="shrink-0 text-[11px] text-muted">
               {pct == null ? "—" : `${pct}%`}
             </span>
-          </label>
+          </Button>
         );
       })}
       <div className="flex items-center justify-between gap-2">
@@ -62,13 +72,14 @@ export function DevicePicker({ devices, selected, onChange, emptyHint, invert }:
               : `已选 ${selected.length} 台`}
         </span>
         {selected.length > 0 && (
-          <button
-            type="button"
-            className="text-[11px] font-medium text-accent hover:underline"
-            onClick={() => onChange([])}
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-6 min-w-0 px-1 text-[11px] text-accent"
+            onPress={() => onChange([])}
           >
             {invert ? "全部显示" : "恢复自动"}
-          </button>
+          </Button>
         )}
       </div>
     </div>
