@@ -4,7 +4,7 @@
 //! 但 Explorer 重启会连带销毁它，而 Tauri 不允许用同一个 label 重建 webview，
 //! 结果药丸永久消失。现在改为顶层置顶窗口 + 屏幕坐标停靠：
 //! 不属于 Explorer 窗口树，Explorer 怎么重启都不影响，位置由看门狗持续校正。
-use std::sync::atomic::{AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicIsize, AtomicU64, Ordering};
 
 use tauri::{AppHandle, Manager};
 
@@ -13,6 +13,27 @@ use crate::winapi as w;
 
 /// 最近一次停靠时任务栏窗口的句柄（只用于健康检查）
 static DOCKED_ON: AtomicIsize = AtomicIsize::new(0);
+
+/// 前端心跳（毫秒时间戳）：药丸的 WebView 活着时每 4 秒写一次。
+/// 超过 20 秒没心跳说明页面卡死 / 白屏，看门狗会重载它。
+static LAST_BEAT: AtomicU64 = AtomicU64::new(0);
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+/// 前端心跳
+pub fn note_heartbeat() {
+    LAST_BEAT.store(now_ms(), Ordering::Relaxed);
+}
+
+/// 启动时清零，避免上一进程的时间戳误判
+pub fn reset_heartbeat() {
+    LAST_BEAT.store(now_ms(), Ordering::Relaxed);
+}
 
 pub fn is_embedded() -> bool {
     DOCKED_ON.load(Ordering::SeqCst) != 0
@@ -78,6 +99,7 @@ pub fn dock(app: &AppHandle, width: i32) {
 
 /// 停靠（保持"置顶、不抢焦点"的窗口样式）
 pub fn embed(app: &AppHandle, engine: &std::sync::Arc<crate::engine::Engine>) -> Result<(), String> {
+    LAST_BEAT.store(now_ms(), Ordering::Relaxed);
     let Some(win) = app.get_webview_window("taskbar") else {
         return Err("任务栏窗口未创建".into());
     };
@@ -170,7 +192,8 @@ pub fn ensure_embedded(app: &AppHandle, engine: &std::sync::Arc<crate::engine::E
     let (x, y, cx, cy) = dock_rect(settings.taskbar_width.max(140));
     let r = w::window_rect(hwnd);
     let drift = (r.left - x).abs() + (r.top - y).abs() + (r.right - r.left - cx).abs();
-    if drift > 6 || !win.is_visible().unwrap_or(false) {
+    let visible = win.is_visible().unwrap_or(false);
+    if drift > 6 || !visible {
         unsafe {
             w::SetWindowPos(
                 hwnd,
@@ -183,10 +206,11 @@ pub fn ensure_embedded(app: &AppHandle, engine: &std::sync::Arc<crate::engine::E
             );
         }
         let _ = win.show();
-        DOCKED_ON.store(unsafe { w::taskbar_hwnd() }, Ordering::SeqCst);
     } else {
         // 位置没变也不能不管：Explorer 重启后新任务栏是后创建的，会盖在药丸上面，
         // 表现为"药丸明明在，但屏幕上什么都没有"。每个周期重新抬到最顶层。
+        // 周期从 1.5s 缩到 0.5s：被其他置顶窗口（托盘气泡、通知中心）压下去后，
+        // 最多半秒就能自己浮回来，肉眼基本看不到消失。
         unsafe {
             w::SetWindowPos(
                 hwnd,
@@ -197,6 +221,18 @@ pub fn ensure_embedded(app: &AppHandle, engine: &std::sync::Arc<crate::engine::E
                 0,
                 w::SWP_NOMOVE | w::SWP_NOSIZE | w::SWP_NOACTIVATE,
             );
+        }
+    }
+    DOCKED_ON.store(unsafe { w::taskbar_hwnd() }, Ordering::SeqCst);
+
+    // 白屏 / 卡死保护：药丸是透明窗口，WebView2 一旦停止绘制，整条药丸就等于消失。
+    // 前端每 4 秒写一次心跳，20 秒没动静就重载页面（最多每 20 秒重载一次）。
+    let beat = LAST_BEAT.load(Ordering::Relaxed);
+    if beat != 0 && visible {
+        let now = now_ms();
+        if now > beat && now - beat > 20_000 {
+            LAST_BEAT.store(now, Ordering::Relaxed);
+            let _ = win.eval("window.location.reload()");
         }
     }
 }

@@ -188,6 +188,9 @@ pub fn ensure_taskbar_window(app: &AppHandle, engine: &Arc<Engine>) -> Result<()
         if alive {
             return Ok(());
         }
+        // 句柄已经失效（WebView2 崩溃 / DWM 重组）：先把旧对象销毁，
+        // 否则同 label 的新窗口建不出来，药丸就永远不回来了
+        let _ = existing.destroy();
     }
 
     let width = engine.shared.settings.read().taskbar_width.max(140);

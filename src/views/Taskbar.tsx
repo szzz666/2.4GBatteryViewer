@@ -44,6 +44,17 @@ export function shortName(name: string) {
 
 export function Taskbar({ snapshot: outer, settings }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
+
+  // 心跳：透明窗口一旦 WebView2 停止绘制，整条药丸就等于"消失"，
+  // 后端 20 秒收不到心跳会重载页面，把药丸救回来。
+  useEffect(() => {
+    const ping = () => {
+      void api.taskbarPing().catch(() => undefined);
+    };
+    ping();
+    const t = window.setInterval(ping, 4000);
+    return () => window.clearInterval(t);
+  }, []);
   // 任务栏窗口是自己创建出来的，可能错过挂载前的事件广播，因此这里自持一份快照
   const [own, setOwn] = useState<SnapshotEvent | null>(null);
 

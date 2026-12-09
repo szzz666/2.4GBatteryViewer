@@ -56,8 +56,11 @@ export function Panel({
   });
 
   const all = snapshot?.devices ?? [];
-  const devices = all.filter((d) => !d.hidden);
+  // 主页只展示真正读到电量的设备；识别到但读不出电量的（耳机固件不上报、休眠中的键鼠等）
+  // 只在调试台里出现，免得主面板被一堆“未读取”占满。
+  const devices = all.filter((d) => !d.hidden && d.reading?.percent != null);
   const hiddenDevices = all.filter((d) => d.hidden);
+  const unreadable = all.filter((d) => !d.hidden && d.reading?.percent == null).length;
 
   const sorted = useMemo(
     () =>
@@ -151,9 +154,11 @@ export function Panel({
         {sorted.length === 0 ? (
           <EmptyState className="mt-12 flex flex-col items-center gap-3 px-4 text-center">
             <p className="text-sm text-muted">
-              {hiddenDevices.length > 0
+              {hiddenDevices.length > 0 && unreadable === 0
                 ? `所有设备都被隐藏了（${hiddenDevices.length} 台）`
-                : "没有检测到支持的外设"}
+                : unreadable > 0
+                  ? `${unreadable} 台设备暂时读不到电量，已隐藏；可在调试台里查看`
+                  : "没有检测到支持的外设"}
             </p>
             {hiddenDevices.length > 0 ? (
               <Button variant="primary" onPress={() => onPatch({ hidden: [] })}>

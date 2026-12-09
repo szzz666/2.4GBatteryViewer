@@ -26,6 +26,8 @@ export const api = {
   clearOverride: (key: string) => invoke<void>("clear_override", { key }),
   setTaskbarEnabled: (enabled: boolean) => invoke<void>("set_taskbar_enabled", { enabled }),
   resizeTaskbar: (width: number) => invoke<void>("resize_taskbar", { width }),
+  /** 任务栏药丸心跳：后端用它判断这个 WebView 是否还活着（白屏时自动重载） */
+  taskbarPing: () => invoke<void>("taskbar_ping"),
   resizeFloat: (width: number, height: number) => invoke<void>("resize_float", { width, height }),
   readFeature: (path: string, reportId: number, length: number, useFeature = true) =>
     invoke<FeatureResult>("read_feature", { path, reportId, length, useFeature }),

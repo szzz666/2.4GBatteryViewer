@@ -134,6 +134,12 @@ pub fn resize_float(app: AppHandle, width: f64, height: f64) -> Result<(), Strin
     Ok(())
 }
 
+/// 任务栏药丸心跳：前端每 4 秒调用一次，后端据此判断 WebView2 是否还活着
+#[tauri::command]
+pub fn taskbar_ping() {
+    crate::taskbar::note_heartbeat();
+}
+
 /// 调整任务栏窗口宽度（内容变化后由前端调用）
 #[tauri::command]
 pub fn resize_taskbar(app: AppHandle, width: f64) -> Result<(), String> {
