@@ -221,6 +221,80 @@ extern "system" {
     pub fn ShowWindow(hWnd: isize, nCmdShow: i32) -> BOOL;
     pub fn GetSystemMetrics(nIndex: i32) -> i32;
     pub fn MessageBoxW(hWnd: isize, lpText: *const u16, lpCaption: *const u16, uType: u32) -> i32;
+    pub fn WindowFromPoint(pt: POINT) -> isize;
+    pub fn GetAncestor(hWnd: isize, gaFlags: u32) -> isize;
+}
+
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Default)]
+pub struct POINT {
+    pub x: i32,
+    pub y: i32,
+}
+
+/// GetAncestor 参数
+pub const GA_ROOT: u32 = 2;
+
+/// 窗口中心点是不是被别的窗口盖住了。
+///
+/// 点击托盘溢出箭头时 Windows 会把任务栏抬到最顶层，那一瞬间药丸会被压住；
+/// 靠这个检测可以在下一个看门狗周期立刻把药丸抬回去，而不是等它的位置发生漂移。
+pub fn is_covered(hwnd: isize) -> bool {
+    if hwnd == 0 {
+        return false;
+    }
+    let r = window_rect(hwnd);
+    if r.right <= r.left || r.bottom <= r.top {
+        return false;
+    }
+    let pt = POINT {
+        x: (r.left + r.right) / 2,
+        y: (r.top + r.bottom) / 2,
+    };
+    unsafe {
+        let hit = WindowFromPoint(pt);
+        if hit == 0 {
+            return false;
+        }
+        GetAncestor(hit, GA_ROOT) != hwnd
+    }
+}
+
+/// WinEvent 钩子：监听前台窗口切换
+pub const EVENT_SYSTEM_FOREGROUND: u32 = 0x0003;
+pub const WINEVENT_OUTOFCONTEXT: u32 = 0x0000;
+pub const WINEVENT_SKIPOWNPROCESS: u32 = 0x0002;
+
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Default)]
+pub struct MSG {
+    pub hwnd: isize,
+    pub message: u32,
+    pub w_param: usize,
+    pub l_param: isize,
+    pub time: u32,
+    pub pt: POINT,
+    pub l_private: u32,
+}
+
+pub type WinEventProc =
+    unsafe extern "system" fn(isize, u32, isize, i32, i32, u32, u32);
+
+#[link(name = "user32")]
+extern "system" {
+    pub fn SetWinEventHook(
+        event_min: u32,
+        event_max: u32,
+        hmod: isize,
+        cb: Option<WinEventProc>,
+        id_process: u32,
+        id_thread: u32,
+        flags: u32,
+    ) -> isize;
+    pub fn UnhookWinEvent(hook: isize) -> BOOL;
+    pub fn GetMessageW(msg: *mut MSG, hwnd: isize, min: u32, max: u32) -> i32;
+    pub fn TranslateMessage(msg: *const MSG) -> BOOL;
+    pub fn DispatchMessageW(msg: *const MSG) -> isize;
 }
 
 /// MessageBox 按钮/图标

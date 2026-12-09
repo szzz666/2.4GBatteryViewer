@@ -68,6 +68,23 @@ fn dock_rect(width: i32) -> (i32, i32, i32, i32) {
     (x, y, width, h)
 }
 
+/// 把药丸“挂”到任务栏窗口名下（GWLP_HWNDPARENT = owner，不是 SetParent 子窗口）。
+///
+/// 被拥有的顶层窗口永远绘制在 owner 之上，Explorer 点击任务栏 / 展开收起托盘溢出菜单
+/// 时把任务栏抬到最顶层，也盖不住药丸，从而彻底消除那一下闪烁。
+/// owner 被销毁（Explorer 重启）时药丸会被一起销毁，届时由看门狗重建。
+fn ensure_owner(hwnd: isize) -> bool {
+    let shell = unsafe { w::taskbar_hwnd() };
+    if shell == 0 || shell == hwnd {
+        return false;
+    }
+    let current = unsafe { w::GetWindowLongPtrW(hwnd, w::GWLP_HWNDPARENT) };
+    if current != shell {
+        unsafe { w::SetWindowLongPtrW(hwnd, w::GWLP_HWNDPARENT, shell) };
+    }
+    true
+}
+
 /// 把窗口停靠到任务栏右侧
 pub fn dock(app: &AppHandle, width: i32) {
     let Some(win) = app.get_webview_window("taskbar") else {
@@ -134,6 +151,7 @@ pub fn embed(app: &AppHandle, engine: &std::sync::Arc<crate::engine::Engine>) ->
             w::SWP_NOACTIVATE | w::SWP_SHOWWINDOW,
         );
     }
+    ensure_owner(hwnd);
     DOCKED_ON.store(unsafe { w::taskbar_hwnd() }, Ordering::SeqCst);
     let _ = win.show();
     Ok(())
@@ -177,16 +195,24 @@ pub fn ensure_embedded(app: &AppHandle, engine: &std::sync::Arc<crate::engine::E
     if !engine.shared.settings.read().taskbar_enabled {
         return;
     }
+    // 句柄有效就不用进 Tauri 的窗口管理器查表，省一次加锁
     let Some(win) = app.get_webview_window("taskbar") else {
+        let _ = crate::windows::ensure_taskbar_window(app, engine);
         return;
     };
     let hwnd = match win.hwnd() {
         Ok(h) if !h.0.is_null() => h.0 as isize,
-        _ => return,
+        _ => {
+            let _ = crate::windows::ensure_taskbar_window(app, engine);
+            return;
+        }
     };
     if unsafe { w::IsWindow(hwnd) } == 0 {
+        // owner 被销毁（Explorer 重启）时药丸会跟着被系统销毁，这里重建它
+        let _ = crate::windows::ensure_taskbar_window(app, engine);
         return;
     }
+    ensure_owner(hwnd);
 
     let settings = engine.shared.settings.read().clone();
     let (x, y, cx, cy) = dock_rect(settings.taskbar_width.max(140));
@@ -206,11 +232,10 @@ pub fn ensure_embedded(app: &AppHandle, engine: &std::sync::Arc<crate::engine::E
             );
         }
         let _ = win.show();
-    } else {
-        // 位置没变也不能不管：Explorer 重启后新任务栏是后创建的，会盖在药丸上面，
-        // 表现为"药丸明明在，但屏幕上什么都没有"。每个周期重新抬到最顶层。
-        // 周期从 1.5s 缩到 0.5s：被其他置顶窗口（托盘气泡、通知中心）压下去后，
-        // 最多半秒就能自己浮回来，肉眼基本看不到消失。
+    } else if w::is_covered(hwnd) {
+        // 位置没变但被压住了：点托盘溢出箭头 / 弹出托盘气泡时，Explorer 会把任务栏
+        // 抬到最顶层，药丸那一瞬间就从屏幕上消失。检测到被覆盖就立刻抬回最顶层；
+        // 看门狗 150ms 一轮，肉眼基本看不到闪烁。
         unsafe {
             w::SetWindowPos(
                 hwnd,
@@ -235,4 +260,107 @@ pub fn ensure_embedded(app: &AppHandle, engine: &std::sync::Arc<crate::engine::E
             let _ = win.eval("window.location.reload()");
         }
     }
+}
+
+// ---------- 前台切换钩子：点击任务栏时"瞬间"抬回药丸 ----------
+
+static HOOK_APP: std::sync::OnceLock<AppHandle> = std::sync::OnceLock::new();
+static HOOK_ENGINE: std::sync::OnceLock<std::sync::Arc<crate::engine::Engine>> =
+    std::sync::OnceLock::new();
+
+/// 药丸被压住时把它抬回最顶层
+fn raise_pill(app: &AppHandle, engine: &std::sync::Arc<crate::engine::Engine>) {
+    if !engine.shared.settings.read().taskbar_enabled {
+        return;
+    }
+    let Some(win) = app.get_webview_window("taskbar") else {
+        return;
+    };
+    let Ok(h) = win.hwnd() else { return };
+    let hwnd = h.0 as isize;
+    if hwnd == 0 || unsafe { w::IsWindow(hwnd) } == 0 {
+        return;
+    }
+    if unsafe { w::is_covered(hwnd) } {
+        unsafe {
+            w::SetWindowPos(
+                hwnd,
+                w::HWND_TOPMOST,
+                0,
+                0,
+                0,
+                0,
+                w::SWP_NOMOVE | w::SWP_NOSIZE | w::SWP_NOACTIVATE,
+            );
+        }
+    }
+}
+
+unsafe extern "system" fn on_foreground(
+    _hook: isize,
+    event: u32,
+    _hwnd: isize,
+    _id_object: i32,
+    _id_child: i32,
+    _thread: u32,
+    _time: u32,
+) {
+    if event != w::EVENT_SYSTEM_FOREGROUND {
+        return;
+    }
+    let (Some(app), Some(engine)) = (HOOK_APP.get(), HOOK_ENGINE.get()) else {
+        return;
+    };
+    if !engine.shared.settings.read().taskbar_enabled {
+        return;
+    }
+    let Some(win) = app.get_webview_window("taskbar") else {
+        return;
+    };
+    let Ok(h) = win.hwnd() else { return };
+    let hwnd = h.0 as isize;
+    if hwnd == 0 || unsafe { w::IsWindow(hwnd) } == 0 {
+        return;
+    }
+    // 前台切到任务栏时先立刻抬一次；Explorer 有时会晚几毫秒才把任务栏抬起来，
+    // 再补几次短延时重试（总共约 70ms），避免出现"闪一下"。
+    raise_pill(app, engine);
+    let app2 = app.clone();
+    let engine2 = std::sync::Arc::clone(engine);
+    let _ = std::thread::Builder::new()
+        .name("taskbar-raise-burst".into())
+        .spawn(move || {
+            for ms in [12u64, 28, 48, 70] {
+                std::thread::sleep(std::time::Duration::from_millis(ms));
+                raise_pill(&app2, &engine2);
+            }
+        });
+}
+
+/// 装前台切换钩子（需要自己的消息循环，所以单独起一个线程）
+pub fn install_foreground_hook(app: AppHandle, engine: std::sync::Arc<crate::engine::Engine>) {
+    let _ = HOOK_APP.set(app);
+    let _ = HOOK_ENGINE.set(engine);
+    let _ = std::thread::Builder::new()
+        .name("taskbar-raise-hook".into())
+        .spawn(|| unsafe {
+            let hook = w::SetWinEventHook(
+                w::EVENT_SYSTEM_FOREGROUND,
+                w::EVENT_SYSTEM_FOREGROUND,
+                0,
+                Some(on_foreground),
+                0,
+                0,
+                w::WINEVENT_OUTOFCONTEXT | w::WINEVENT_SKIPOWNPROCESS,
+            );
+            if hook == 0 {
+                return;
+            }
+            let mut msg = w::MSG::default();
+            while w::GetMessageW(&mut msg, 0, 0, 0) > 0 {
+                w::TranslateMessage(&msg);
+                w::DispatchMessageW(&msg);
+            }
+            w::UnhookWinEvent(hook);
+        });
 }

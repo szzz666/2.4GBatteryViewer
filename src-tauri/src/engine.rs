@@ -367,12 +367,13 @@ fn notify_low_battery(app: &AppHandle, engine: &Arc<Engine>, threshold: u8) {
     }
 }
 
-/// 任务栏看门狗：每 0.5 秒检查停靠位置与置顶状态，Explorer 重启 / 分辨率变化后立刻恢复。
+/// 任务栏看门狗：每 150 毫秒检查一次；药丸已是任务栏的 owned window，不会被任务栏盖住，
+/// 这里只负责位置漂移、owner 失效（Explorer 重启）与窗口重建。
 pub fn spawn_taskbar_watchdog(app: AppHandle, engine: Arc<Engine>) {
     std::thread::Builder::new()
         .name("taskbar-watchdog".into())
         .spawn(move || loop {
-            std::thread::sleep(Duration::from_millis(500));
+            std::thread::sleep(Duration::from_millis(150));
             if engine.shared.settings.read().taskbar_enabled {
                 crate::taskbar::ensure_embedded(&app, &engine);
             }

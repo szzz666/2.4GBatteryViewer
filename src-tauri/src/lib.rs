@@ -106,6 +106,7 @@ pub fn run() {
             engine::spawn_worker(handle.clone(), eng);
             let eng2 = Arc::clone(&engine);
             engine::spawn_taskbar_watchdog(handle.clone(), eng2);
+            taskbar::install_foreground_hook(handle.clone(), Arc::clone(&engine));
 
             // 命令行参数：--silent 只驻留托盘；--float 启动即显示悬浮框；--debug 打开调试台
             let args: Vec<String> = std::env::args().collect();
