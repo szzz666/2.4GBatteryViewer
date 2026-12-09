@@ -82,9 +82,31 @@ battery-viewer.exe --silent    # 只驻留托盘（开机自启用）
 | Realtek 推送式 | Report 0x13 / 子类型 0x1D，负载异或 0xFF |
 | SteelSeries | `06 18` / `00 B0` / `06 B0`；Nova 系列兼容 0–8 与 0–100 两种刻度 |
 | HyperX / Corsair / Glorious / A4Tech | 各自厂商命令 |
+| **NuPhyIO** | `55 05 21` 查询，`AA 05` 回复，校验 = 第 4..63 字节和的低 8 位（NuPhy WH80） |
+| **Xenta 2.4G 接收器** | 被动帧 `03 xx 40/41 <状态> <电量>`，连续两帧一致才采信（Inphic / Delux / Motospeed / Attack Shark / IO Nova） |
+| **Machenike** | Feature `0x51` + 命令 `0x06`，21 字节；[10] 链路位、[11] 电量、[12] 充电（L7 Arctic / L7 Mix） |
+| **QiWang（RK MG6 Pro）** | 输出报告 `00 01 01 02 01`，回复 [4..5] 电压 mV、[6..7] 电量、[10] 是否插线 |
+| **ROCCAT Swarm** | `8A 07 06 01`，电压按实测放电曲线换算（Syn Max Air，充电时只报粗档位） |
+| **MSI Center** | `0F 20` 查询（[14] = 充电位 + 电量）；GM41 用 `A0 … 07` 被动帧估算 |
+| **Evision 0x04** | `04 <seq lo> <seq hi> 1A 02` 查询（Redragon K1NG M999、AJAZZ AK992 同族） |
+| **SONiX 键盘** | `FF60:0061` 上的 `20 01` 查询；`0C45` 系退回 AJAZZ 的 `10 18` 设备信息（覆盖 40+ 键盘） |
+| **Compx 特征报告** | 17 字节只读 `08 04`：Feature→`09 04`，或输出→`08 04`；DAREU Togran 系用 Feature `0A` 帧 |
 | 标准 HID 电量 | Usage `0x06:0x20` / `0x85`，Feature 与 Input 都试 |
 
 协议选择顺序按 VID 决定，最后统一兜底；**手动标定**会写入 `settings.json` 的 `overrides`，优先于自动判断。
+
+## 设备库（对齐上游 BatteryHub 清单）
+
+内置设备库 `src-tauri/src/proto/registry/data.rs` 逐条对齐上游
+[BatteryHub](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor) README 的
+「Supported devices」表：**124 条品牌条目、315 个真实 VID:PID、500+ 型号**，每条记录都注明
+品牌 / 型号 / 类别 / 首选协议族 / 连接方式（2.4G 接收器、USB 线缆、蓝牙）。
+
+- 命中设备库时，面板直接显示「品牌 + 型号」（例如 `AULA SC580`），不再显示 `USB Receiver`
+- `PID = 0xFFFF` 表示该 VID 下全系（Logitech `046D`、Razer `1532`、ASUS ROG `0B05`、Jabra `0B0E` 等）
+- 记录里写的协议族如果本项目还没实现，会在该族实现后**自动生效**（`candidates()` 只采用已实现的族）
+- 蓝牙 / NearLink / 手柄 GIP / HeadsetControl 等尚未实现的族同样进库，此时面板显示
+  「已识别 · 该固件或接口未上报电量」，不会拿假读数冒充
 
 ## AULA 鼠标电量协议（逆向自官方网页驱动）
 

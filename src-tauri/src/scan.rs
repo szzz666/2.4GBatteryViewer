@@ -114,12 +114,33 @@ pub fn scan_all_with_ids(with_ids: bool) -> Vec<DeviceInfo> {
     for (key, mut list) in groups {
         list.sort_by_key(|i| (i.interface_number, i.usage_page, i.usage));
         let first = &list[0];
-        let name = first
+        let raw = first
             .bus_reported_desc
             .clone()
             .or_else(|| first.product.clone())
             .unwrap_or_else(|| format!("设备 {:04X}:{:04X}", first.vendor_id, first.product_id));
-        let kind = classify(&list, &name);
+        let mut name = raw.clone();
+        let mut kind = classify(&list, &raw);
+        // 内置设备库：精确命中的型号以库里的“品牌 + 型号”命名；驱动里常见的
+        // 通用描述（"XXX Receiver"、"USB Dongle"）也换成型号，更容易认。
+        if let Some(m) = crate::proto::registry::lookup(first.vendor_id, first.product_id) {
+            let exact = m
+                .ids
+                .iter()
+                .any(|&(v, p)| v == first.vendor_id && p == first.product_id);
+            let generic = {
+                let l = raw.to_lowercase();
+                ["receiver", "dongle", "hid", "2.4g", "usb", "wireless", "接收器", "适配器"]
+                    .iter()
+                    .any(|k| l.contains(k))
+            };
+            if (exact || generic) && !m.model.is_empty() {
+                name = m.short();
+            }
+            if kind == "other" && !m.kind.is_empty() {
+                kind = m.kind.to_string();
+            }
+        }
         devices.push(DeviceInfo {
             key,
             vendor_id: first.vendor_id,

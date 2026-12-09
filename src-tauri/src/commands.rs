@@ -243,6 +243,13 @@ pub fn list_protocols() -> Vec<serde_json::Value> {
         .collect()
 }
 
+/// 内置设备库概况（调试台展示：上游清单覆盖了多少型号 / VID:PID）
+#[tauri::command]
+pub fn registry_info() -> serde_json::Value {
+    let (models, ids) = proto::registry::stats();
+    serde_json::json!({ "models": models, "ids": ids })
+}
+
 /// 调试：读取 Feature Report（同样加 3 秒硬超时，防止设备不回复时按钮一直转圈）
 #[tauri::command]
 pub async fn read_feature(path: String, report_id: u8, length: usize, use_feature: bool) -> FeatureResult {

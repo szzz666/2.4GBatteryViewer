@@ -1,11 +1,21 @@
 //! 协议引擎：把各种厂商私有/公开的 HID 电量协议统一成 Reading。
 pub mod aula;
 pub mod cm;
+pub mod compxfeat;
+pub mod evision;
 pub mod generic;
 pub mod hidpp;
+pub mod machenike;
+pub mod msi;
 pub mod nordic;
+pub mod nuphy;
 pub mod razer;
+pub mod registry;
+pub mod rkmg;
+pub mod roccat;
+pub mod sonix;
 pub mod steelseries;
+pub mod xenta;
 
 use crate::model::{BatteryState, DeviceInfo, HidInterface, Reading, ProtocolTry};
 use crate::model::HidInterface as Iface;
@@ -74,6 +84,15 @@ pub const PROTOCOLS: &[ProtocolMeta] = &[
     ProtocolMeta { id: "a4tech", name: "A4Tech Bloody", description: "00 80 00 … 7F" },
     ProtocolMeta { id: "hidusage", name: "标准 HID 电量", description: "Usage 0x06:0x20 Battery Strength / 0x85 电池系统" },
     ProtocolMeta { id: "winbattery", name: "Windows 电池类", description: "HidBatt 设备节点 IOCTL_BATTERY_QUERY_INFORMATION" },
+    ProtocolMeta { id: "nuphy", name: "NuPhyIO", description: "55 05 21 查询，AA 05 回复（NuPhy WH80）" },
+    ProtocolMeta { id: "xenta", name: "Xenta 2.4G 接收器", description: "被动帧 03 xx 40/41 状态 电量（Inphic/Delux/Attack Shark…）" },
+    ProtocolMeta { id: "machenike", name: "Machenike L7", description: "Feature 0x51 + 命令 0x06，21 字节状态" },
+    ProtocolMeta { id: "rkmg", name: "QiWang（RK MG6 Pro）", description: "输出报告 00 01 01 02 01，回复带电压与电量" },
+    ProtocolMeta { id: "roccat", name: "ROCCAT Swarm", description: "8A 07 06 01，电压按实测放电曲线换算" },
+    ProtocolMeta { id: "msi", name: "MSI Center", description: "0F 20 查询；GM41 用 A0 07 被动帧" },
+    ProtocolMeta { id: "evision", name: "Evision 0x04", description: "04 seq seq 1A 02 查询（Redragon / AJAZZ）" },
+    ProtocolMeta { id: "sonix", name: "SONiX 键盘接收器", description: "FF60:0061 上的 20 01 查询；0C45 系用 10 18 设备信息" },
+    ProtocolMeta { id: "compxfeat", name: "Compx 特征报告", description: "08 04 查询：Feature→09 04，或输出→08 04；DAREU 另有 Togran 0A 帧" },
 ];
 
 pub fn meta(id: &str) -> Option<&'static ProtocolMeta> {
@@ -88,6 +107,12 @@ pub fn candidates(dev: &DeviceInfo, override_id: Option<&str>) -> Vec<&'static s
         }
     }
     let mut v: Vec<&'static str> = Vec::new();
+    // 内置设备库：型号级精确匹配优先（只采用本项目已经实现的协议族）
+    if let Some(p) = registry::proto(dev.vendor_id, dev.product_id) {
+        if meta(p).is_some() {
+            v.push(p);
+        }
+    }
     match dev.vendor_id {
         0x046d => {
             v.push("hidpp2");
@@ -104,6 +129,17 @@ pub fn candidates(dev: &DeviceInfo, override_id: Option<&str>) -> Vec<&'static s
             v.push("nordic52");
         }
         0x1038 => v.push("steelseries"),
+        0x19f5 => v.push("nuphy"),
+        0x1d57 => v.push("xenta"),
+        0x2e3c => v.push("rkmg"),
+        0x1e7d => v.push("roccat"),
+        0x0db0 => v.push("msi"),
+        0x320f => {
+            v.push("evision");
+            v.push("xenta");
+        }
+        0x260d | 0x25a7 => v.push("compxfeat"),
+        0x05ac | 0x0c45 | 0x342d | 0x36b0 | 0x6d66 | 0x362d | 0x55d4 => v.push("sonix"),
         0x03f0 => v.push("hyperx"),
         0x1b1c => v.push("corsair"),
         0x258a => v.push("glorious"),
@@ -185,6 +221,44 @@ pub fn pick_iface<'a>(dev: &'a DeviceInfo, proto: &str) -> Option<&'a HidInterfa
             .iter()
             .find(|i| i.usage_page == 0x06 && i.usage == 0x20)
             .or_else(|| ifaces.iter().find(|i| i.usage_page == 0x85)),
+        "nuphy" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0x0001 && i.usage == 0x0000 && i.output_len >= 9)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page == 0x0001 && i.output_len >= 9)),
+        // Xenta 的帧走 usage 000A（部分型号走 FF00:0001 且只能读）
+        "xenta" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0x000a && i.input_len >= 5)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page == 0xff00 && i.input_len >= 5))
+            .or_else(|| ifaces.iter().find(|i| i.input_len >= 5 && i.input_len <= 16)),
+        "machenike" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0x008c && i.usage == 1)
+            .or_else(|| ifaces.iter().find(|i| i.feature_len >= 21)),
+        "rkmg" => ifaces
+            .iter()
+            .find(|i| (i.usage_page == 0xff00 || i.usage_page == 0xfff2) && i.usage == 1 && i.output_len >= 64)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page >= 0xff00 && i.output_len >= 64)),
+        "roccat" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff00 && i.usage == 1 && i.input_len >= 64)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page >= 0xff00 && i.input_len >= 64)),
+        "msi" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff0d && i.usage == 0x00b0)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page == 0xff10 && i.usage == 0x0006))
+            .or_else(|| ifaces.iter().find(|i| i.usage_page >= 0xff00 && i.output_len >= 64)),
+        "sonix" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff60 && i.usage == 0x0061 && i.output_len >= 32)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page == 0xff60 && i.usage == 0x0061))
+            .or_else(|| ifaces.iter().find(|i| i.output_len >= 32 && i.input_len >= 32)),
+        "compxfeat" => compxfeat::pick(ifaces),
+        "evision" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff1c && i.usage == 0x0092)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page == 0xff1c))
+            .or_else(|| ifaces.iter().find(|i| i.output_len >= 32 && i.usage_page >= 0xff00)),
         _ => ifaces.iter().find(|i| i.usage_page >= 0xff00),
     }
 }
@@ -197,6 +271,10 @@ pub fn read_once(
     override_iface: Option<&str>,
     timeout_ms: i32,
 ) -> Result<RawReading, String> {
+    // Compx 系要同时用 Feature 与输入两个集合，直接把整台设备交给它
+    if proto == "compxfeat" {
+        return compxfeat::read(api, dev, timeout_ms);
+    }
     let iface = match override_iface {
         Some(p) => dev.interfaces.iter().find(|i| i.path == p),
         None => pick_iface(dev, proto),
@@ -222,6 +300,14 @@ pub fn read_once(
         "a4tech" => generic::read_a4tech(api, iface, timeout_ms),
         "hidusage" => generic::read_hid_usage(api, iface, timeout_ms),
         "winbattery" => generic::read_win_battery(dev),
+        "nuphy" => nuphy::read(api, iface, timeout_ms),
+        "xenta" => xenta::read(api, iface, timeout_ms),
+        "machenike" => machenike::read(api, iface, timeout_ms),
+        "rkmg" => rkmg::read(api, iface, timeout_ms),
+        "roccat" => roccat::read(api, iface, timeout_ms),
+        "msi" => msi::read(api, iface, timeout_ms),
+        "evision" => evision::read(api, iface, timeout_ms),
+        "sonix" => sonix::read(api, iface, timeout_ms),
         other => Err(format!("未知协议 {other}")),
     };
     let _ = started;
@@ -243,6 +329,21 @@ pub fn drain(dev: &hidapi::HidDevice, max: usize) {
             break;
         }
     }
+}
+
+/// 去掉输入报告开头的 report id：hidapi 在无编号报告上会留下 0x00 前缀，
+/// 各家驱动源码里的下标又假定 report id 已被剥掉，这里两种都兼容。
+pub fn strip_rid<'a>(resp: &'a [u8], first: u8) -> Option<&'a [u8]> {
+    if resp.is_empty() {
+        return None;
+    }
+    if resp[0] == first {
+        return Some(resp);
+    }
+    if resp[0] == 0x00 && resp.len() > 1 && resp[1] == first {
+        return Some(&resp[1..]);
+    }
+    None
 }
 
 /// 读出 0..n 个输入报告（带整体超时）。

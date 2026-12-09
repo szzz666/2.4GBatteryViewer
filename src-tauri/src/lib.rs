@@ -64,6 +64,7 @@ pub fn run() {
             commands::list_devices,
             commands::enumerate_all,
             commands::list_protocols,
+            commands::registry_info,
             commands::aula_diagnose,
             commands::read_feature,
             commands::send_probe,
