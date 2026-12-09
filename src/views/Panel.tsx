@@ -226,9 +226,9 @@ export function Panel({
       </div>
 
       <Drawer.Root state={drawer}>
-        <Drawer.Backdrop>
-          <Drawer.Content placement="right" className="w-[368px]">
-            <Drawer.Dialog>
+        <Drawer.Backdrop variant="opaque" isDismissable>
+          <Drawer.Content placement="right">
+            <Drawer.Dialog className="w-[372px] max-w-[92vw]">
               <Drawer.Header>
                 <Drawer.Heading>设置</Drawer.Heading>
                 <Drawer.CloseTrigger aria-label="关闭">
