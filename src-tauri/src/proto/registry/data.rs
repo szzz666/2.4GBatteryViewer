@@ -92,8 +92,8 @@ pub const MODELS: &[Model] = &[
     m!("Keychron", "M1 / M2 / M3 / M4 / M6 / M7 / M5 8K / G6 HE 8K / Nape Pro", MOUSE, "keychron", "接收器 3434:D026 / D028 / D029 / D030 / D031 / D033 / D038 / D062", &[(0x3434, 0xD026), (0x3434, 0xD028), (0x3434, 0xD029), (0x3434, 0xD030), (0x3434, 0xD031), (0x3434, 0xD033), (0x3434, 0xD038), (0x3434, 0xD062)]),
     m!("Keychron", "K5 Max / Q6 Ultra 8K 无线键盘", KB, "keychronkb", "3434:0A50 / 3434:1260（需 QMK 电量补丁）", &[(0x3434, 0x0A50), (0x3434, 0x1260)]),
     m!("Keychron", "BM25 / M6S / M3 mini 等其他型号", MOUSE, "keychron", "Link-KM 接收器 3434:D026 / D029；M3 线缆 3434:D033", &[]),
-    m!("CHERRY", "MX 3.0S Wireless 键盘", KB, "cherry", "接收器 046A:00EA / 线缆 046A:00E3", &[(0x046A, 0x00EA), (0x046A, 0x00E3)]),
-    m!("CHERRY XTRFY", "无线鼠标", MOUSE, "cherry", "1K 接收器 046A:0330", &[(0x046A, 0x0330)]),
+    m!("CHERRY", "MX 3.0S Wireless 键盘", KB, "akko", "接收器 046A:00EA / 线缆 046A:00E3", &[(0x046A, 0x00EA), (0x046A, 0x00E3)]),
+    m!("CHERRY XTRFY", "无线鼠标", MOUSE, "nordic52", "1K 接收器 046A:0330", &[(0x046A, 0x0330)]),
     m!("Arbiter Studio", "Akitsu / Akitsu 3950 / Akitsu Medium", MOUSE, "drivercore", "373E:0009 / 000A / 0038 / 0039 / 0066 / 0067", &[(0x373E, 0x0009), (0x373E, 0x000A), (0x373E, 0x0038), (0x373E, 0x0039), (0x373E, 0x0066), (0x373E, 0x0067)]),
     // ── 行 36-40 ──
     m!("Endgame Gear", "XM2we（WE 系）", MOUSE, "nordic52", "原接收器 3367:1961", &[(0x3367, 0x1961)]),

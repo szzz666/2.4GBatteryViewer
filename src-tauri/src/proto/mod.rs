@@ -21,6 +21,7 @@ pub mod g735;
 pub mod gamesir;
 pub mod generic;
 pub mod gn;
+pub mod hero68;
 pub mod hidpp;
 pub mod incott;
 pub mod inzone;
@@ -188,6 +189,7 @@ pub const PROTOCOLS: &[ProtocolMeta] = &[
     ProtocolMeta { id: "royuan", name: "Rongyuan 接收器", description: "FFFF:0002 Feature 0 的 F7 双槽位状态" },
     ProtocolMeta { id: "mcl7u", name: "MCHOSE 0x12（L7 Ultra+）", description: "FF01:0001 Feature 0x12，载荷整体取反" },
     ProtocolMeta { id: "maono", name: "MAONO PD200W", description: "000C:0001 的 C4 帧，电池寄存器 0x0042" },
+    ProtocolMeta { id: "hero68", name: "AULA HERO 68 Air", description: "09 66 链路：4 数据帧 + trailer，逐帧 ACK" },
 ];
 
 pub fn meta(id: &str) -> Option<&'static ProtocolMeta> {
@@ -297,7 +299,10 @@ pub fn candidates(dev: &DeviceInfo, override_id: Option<&str>) -> Vec<&'static s
             v.push("cm55");
         }
         0x0ecb => v.push("jbl"),
-        0x372e => v.push("beiying"),
+        0x372e => {
+            v.push("hero68");
+            v.push("beiying");
+        }
         0x36b0 => v.push("pmo"),
         0x05ac | 0x0c45 | 0x342d | 0x36b0 | 0x6d66 | 0x362d | 0x55d4 => v.push("sonix"),
         0x03f0 => v.push("hyperx"),
@@ -334,6 +339,10 @@ pub fn candidates(dev: &DeviceInfo, override_id: Option<&str>) -> Vec<&'static s
 pub fn pick_iface<'a>(dev: &'a DeviceInfo, proto: &str) -> Option<&'a HidInterface> {
     let ifaces = &dev.interfaces;
     match proto {
+        "hero68" => ifaces
+            .iter()
+            .find(|i| i.output_len >= 20 && i.input_len >= 20 && i.usage_page >= 0xff00)
+            .or_else(|| ifaces.iter().find(|i| i.output_len >= 20 && i.input_len >= 20)),
         "maono" => ifaces
             .iter()
             .find(|i| i.usage_page == 0x000c && i.usage == 0x0001 && i.output_len >= 9)
@@ -711,6 +720,7 @@ pub fn read_once(
         "royuan" => royuan::read(api, iface, timeout_ms),
         "mcl7u" => mcl7u::read(api, iface, timeout_ms),
         "maono" => maono::read(api, iface, timeout_ms),
+        "hero68" => hero68::read(api, iface, timeout_ms),
         "steamctl" => steamctl::read(api, iface, timeout_ms),
         "sapjoy" => sapjoy::read(api, iface, timeout_ms),
         "switchpro" => switchpro::read(api, iface, timeout_ms),

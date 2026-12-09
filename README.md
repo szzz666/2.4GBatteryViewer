@@ -110,6 +110,29 @@ battery-viewer.exe --silent    # 只驻留托盘（开机自启用）
 - 蓝牙 / NearLink / 手柄 GIP / HeadsetControl 等尚未实现的族同样进库，此时面板显示
   「已识别 · 该固件或接口未上报电量」，不会拿假读数冒充
 
+## 与上游 BatteryHub 的覆盖对照
+
+上游 `src/drivers/` 目录里 **123 个可移植的 HID 驱动**已经逐类对应到本项目的 76 个协议族
+（`list_protocols` 可查当前清单）：
+
+| 类别 | 本项目协议族 |
+|---|---|
+| 鼠标 / 键盘（Compx / Nordic / Realtek 家族） | hidpp2、hidpp1、nordic52、nordic54、mchose、mcl7u、mhmodern、mhkb、mcha5、mcg3、beiying、rkmg、aula、aulakb、akko、evision、sonix、pmo、xenta、compxfeat、drivercore、solakaka、sprime、endgame、scyrox、dexp、vaxee、finalmouse、keychron、keychronkb、rawm、darmoshark、incott、niceboy、royuan、g735、g435、razer、steelseries、glorious、a4tech、hyperx、rog、msi、roccat、nuphy、machenike |
+| 耳机 / 音箱（Airoha / C-Media / 厂商私有） | race（Audeze / ENDORFY / Alienware / Skullcandy）、jbl、razers、cm55、roccat、nzxt、astro、turtlebeach、gn（Jabra / Poly）、pslink、inzone、moondrop、hero68、maono、darkrim、crociris、xenta、hero68 |
+| 手柄 | gamesir、sapjoy、bitdo、beitong、flydigi、switchpro、ps、steamctl |
+| 通用 | hidusage（标准 HID Battery Strength）、winbattery（Windows 电池类） |
+
+**不在支持范围（需要额外子系统，设备库里仍然能识别）**：
+
+- `ble`：AirPods / Beats、Samsung Galaxy Buds、Nothing / CMF、Sony 蓝牙耳机、Soundcore 等
+  —— 需要蓝牙栈（Windows 的蓝牙电量要走 BLE Battery Service / AAP / Fast Pair）；
+- `xbox`：Xbox 手柄 —— 上游用 WinRT `Windows.Gaming.Input` 的 `Gamepad.BatteryReport`，不是 HID 私有协议；
+- `nearlink`：ATK / VXE 的 NearLink 鼠标；
+- `phonelink`：Android 手机的 Phone Link 电量；
+- `hsc`：HeadsetControl 覆盖的那批耳机（上游直接链接该库）。
+
+这些设备在面板里会显示「已识别 · 该固件或接口未上报电量」，不会给出编造的读数。
+
 ## AULA 鼠标电量协议（逆向自官方网页驱动）
 
 来源：https://hub.aulacn.com/mouse/keySet ，用 CDP 向页面注入 WebHID 钩子，
