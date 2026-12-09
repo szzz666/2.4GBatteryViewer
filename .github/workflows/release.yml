@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+# 同一分支/同一个 tag 只跑一个，后来的推送取消仍在排队/运行的旧构建
+concurrency:
+  group: release-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Windows x64
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: 'src-tauri -> target'
+
+      - name: Install frontend deps
+        run: npm ci
+
+      # tauri-action 会跑 beforeBuildCommand（npm run build）、打 NSIS 包，
+      # 并把 bundle 产物传到一个新的 GitHub Release。
+      - name: Build & create release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tauriScript: npm run tauri build
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || format('build-{0}', github.run_number) }}
+          releaseName: ${{ github.ref_type == 'tag' && format('2.4G Battery Viewer {0}', github.ref_name) || format('2.4G Battery Viewer · build #{0}', github.run_number) }}
+          releaseBody: |-
+            Windows x64 自动构建。
+
+            提交：${{ github.sha }}
+            分支 / 标签：${{ github.ref_name }}
+            触发：${{ github.event_name }}（${{ github.actor }}）
+
+            资产：
+            - `*_x64-setup.exe`（NSIS 安装包，默认装到当前用户）
+            - `battery-viewer.exe`（免安装的单文件，可直接替换本地 exe）
+          releaseDraft: false
+          prerelease: ${{ github.ref_type != 'tag' }}
+          args: ''
+
+      # bundle 里只有安装包；再把裸 exe 也挂到同一个 release
+      - name: Upload portable exe
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('build-{0}', github.run_number) }}
+          name: ${{ github.ref_type == 'tag' && format('2.4G Battery Viewer {0}', github.ref_name) || format('2.4G Battery Viewer · build #{0}', github.run_number) }}
+          prerelease: ${{ github.ref_type != 'tag' }}
+          files: src-tauri/target/release/battery-viewer.exe
+          fail_on_unmatched_files: true
