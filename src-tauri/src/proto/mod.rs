@@ -1,5 +1,6 @@
 //! 协议引擎：把各种厂商私有/公开的 HID 电量协议统一成 Reading。
 pub mod astro;
+pub mod akko;
 pub mod aula;
 pub mod beiying;
 pub mod beitong;
@@ -22,10 +23,13 @@ pub mod generic;
 pub mod gn;
 pub mod hidpp;
 pub mod incott;
+pub mod inzone;
 pub mod jbl;
 pub mod keychron;
 pub mod machenike;
+pub mod maono;
 pub mod mcha5;
+pub mod mcl7u;
 pub mod mcg3;
 pub mod mhkb;
 pub mod mhmodern;
@@ -37,6 +41,7 @@ pub mod nzxt;
 pub mod pmo;
 pub mod pressplay;
 pub mod ps;
+pub mod pslink;
 pub mod race;
 pub mod rapoo;
 pub mod rawm;
@@ -47,6 +52,7 @@ pub mod razer;
 pub mod registry;
 pub mod rkmg;
 pub mod roccat;
+pub mod royuan;
 pub mod sapjoy;
 pub mod scyrox;
 pub mod solakaka;
@@ -176,6 +182,12 @@ pub const PROTOCOLS: &[ProtocolMeta] = &[
     ProtocolMeta { id: "g435", name: "Logitech G435（0ADF）", description: "CRC-16 帧 + PA 会话 + GET_BATTERY 电压" },
     ProtocolMeta { id: "g735", name: "Logitech G735（0AD8）", description: "Centurion F2 报告封装的 HID++ 0x0104" },
     ProtocolMeta { id: "steamctl", name: "Steam Controller", description: "输入报告 0x01 / 0x43 里的电量字节" },
+    ProtocolMeta { id: "inzone", name: "Sony INZONE", description: "FF04 报告 02 的 HCI 事件 04（第一代只开放串口）" },
+    ProtocolMeta { id: "pslink", name: "PlayStation Link", description: "Feature 82/A0/B0，字节 55 的双耳塞档位" },
+    ProtocolMeta { id: "akko", name: "Akko / CHERRY", description: "FF1C:0092 的 1A 查询（校验和 + 03 00 00 55）" },
+    ProtocolMeta { id: "royuan", name: "Rongyuan 接收器", description: "FFFF:0002 Feature 0 的 F7 双槽位状态" },
+    ProtocolMeta { id: "mcl7u", name: "MCHOSE 0x12（L7 Ultra+）", description: "FF01:0001 Feature 0x12，载荷整体取反" },
+    ProtocolMeta { id: "maono", name: "MAONO PD200W", description: "000C:0001 的 C4 帧，电池寄存器 0x0042" },
 ];
 
 pub fn meta(id: &str) -> Option<&'static ProtocolMeta> {
@@ -212,6 +224,7 @@ pub fn candidates(dev: &DeviceInfo, override_id: Option<&str>) -> Vec<&'static s
             v.push("nordic54");
         }
         0x2023 => v.push("mcha5"),
+        0x5253 => v.push("mcl7u"),
         0x3837 => {
             v.push("mhmodern");
             v.push("mcg3");
@@ -250,9 +263,15 @@ pub fn candidates(dev: &DeviceInfo, override_id: Option<&str>) -> Vec<&'static s
         }
         0x2dc8 => v.push("bitdo"),
         0x37d7 => v.push("flydigi"),
-        0x054c => v.push("ps"),
+        0x054c => {
+            v.push("ps");
+            v.push("inzone");
+            v.push("pslink");
+        }
         0x057e => v.push("switchpro"),
         0x28de => v.push("steamctl"),
+        0x3151 => v.push("royuan"),
+        0x352f => v.push("maono"),
         0x33e4 => v.push("nordic52"),
         0x35bb => v.push("nordic52"),
         0x20bc => v.push("beitong"),
@@ -290,6 +309,7 @@ pub fn candidates(dev: &DeviceInfo, override_id: Option<&str>) -> Vec<&'static s
             v.push("cm55");
             v.push("mchose");
         }
+        0x38ee | 0x046a => v.push("akko"),
         0x38a6 | 0x384c | 0x04d9 | 0x1ea7 | 0x30fa => {
             v.push("aula");
             v.push("aulakb");
@@ -314,6 +334,29 @@ pub fn candidates(dev: &DeviceInfo, override_id: Option<&str>) -> Vec<&'static s
 pub fn pick_iface<'a>(dev: &'a DeviceInfo, proto: &str) -> Option<&'a HidInterface> {
     let ifaces = &dev.interfaces;
     match proto {
+        "maono" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0x000c && i.usage == 0x0001 && i.output_len >= 9)
+            .or_else(|| ifaces.iter().find(|i| i.interface_number == 3 && i.output_len >= 9)),
+        "mcl7u" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff01 && i.usage == 0x0001 && i.feature_len >= 65)
+            .or_else(|| ifaces.iter().find(|i| i.feature_len >= 65 && i.usage_page >= 0xff00)),
+        "akko" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff1c && i.usage == 0x0092 && i.output_len >= 32)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page == 0xff1c && i.output_len >= 32))
+            .or_else(|| ifaces.iter().find(|i| i.output_len >= 32 && i.usage_page >= 0xff00)),
+        "inzone" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff04 && i.usage == 0x0001)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page == 0xff04))
+            .or_else(|| ifaces.iter().find(|i| i.output_len >= 64 && i.usage_page >= 0xff00)),
+        "pslink" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff01 && i.usage == 0x0020)
+            .or_else(|| ifaces.iter().find(|i| i.interface_number == 3 && i.feature_len >= 64))
+            .or_else(|| ifaces.iter().find(|i| i.feature_len >= 64)),
         "hidpp2" | "hidpp1" => ifaces
             .iter()
             .find(|i| i.usage_page == 0xff00 && i.usage == 0x01)
@@ -380,6 +423,10 @@ pub fn pick_iface<'a>(dev: &'a DeviceInfo, proto: &str) -> Option<&'a HidInterfa
             .iter()
             .find(|i| (i.usage_page == 0xff00 || i.usage_page == 0xfff2) && i.usage == 1 && i.output_len >= 64)
             .or_else(|| ifaces.iter().find(|i| i.usage_page >= 0xff00 && i.output_len >= 64)),
+        "royuan" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xffff && i.usage == 0x0002 && i.feature_len >= 8)
+            .or_else(|| ifaces.iter().find(|i| i.feature_len >= 8 && i.usage_page >= 0xff00)),
         "roccat" => ifaces
             .iter()
             .find(|i| i.usage_page == 0xff00 && i.usage == 1 && i.input_len >= 64)
@@ -658,6 +705,12 @@ pub fn read_once(
         "ps" => ps::read(api, iface, timeout_ms),
         "g435" => g435::read(api, iface, timeout_ms),
         "g735" => g735::read(api, iface, timeout_ms),
+        "inzone" => inzone::read(api, iface, timeout_ms),
+        "pslink" => pslink::read(api, iface, timeout_ms),
+        "akko" => akko::read(api, iface, timeout_ms),
+        "royuan" => royuan::read(api, iface, timeout_ms),
+        "mcl7u" => mcl7u::read(api, iface, timeout_ms),
+        "maono" => maono::read(api, iface, timeout_ms),
         "steamctl" => steamctl::read(api, iface, timeout_ms),
         "sapjoy" => sapjoy::read(api, iface, timeout_ms),
         "switchpro" => switchpro::read(api, iface, timeout_ms),

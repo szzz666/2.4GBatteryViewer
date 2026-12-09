@@ -23,7 +23,7 @@ macro_rules! m {
 pub const MODELS: &[Model] = &[
     // ── 行 1-4 ──
     m!("NuPhy", "WH80", KB, "nuphy", "USB 19F5:A011 / 蓝牙 19F5:324A", &[(0x19F5, 0xA011), (0x19F5, 0x324A)]),
-    m!("NuPhy", "Halo96 V2（需电量固件）", KB, "halo96", "2.4G 接收器 19F5:3247；出厂固件无电量", &[(0x19F5, 0x3247)]),
+    m!("NuPhy", "Halo96 V2（需电量固件）", KB, "sonix", "2.4G 接收器 19F5:3247；出厂固件无电量", &[(0x19F5, 0x3247)]),
     m!("DARKRIM", "SHADOW 寸渊影弑", MOUSE, "darkrim", "USB 接收器 3654:6901；CRC 校验只读查询", &[(0x3654, 0x6901)]),
     m!("Inphic", "IN10R MAX / IN10 MAX", MOUSE, "xenta", "KP 8K 接收器 1D57:FA65；被动 Xenta 状态帧", &[(0x1D57, 0xFA65)]),
     // ── 行 5 ASTRO ──
@@ -61,7 +61,7 @@ pub const MODELS: &[Model] = &[
     m!("Corsair", "Virtuoso / Void V2 / HS80 MAX 基站（Bragi）", HS, "corsair", "1B1C:1BDC", &[(0x1B1C, 0x1BDC)]),
     // ── 行 11-16 ──
     m!("Cooler Master", "MM712 / MM731", MOUSE, "", "2.4G 接收器或线缆；上游未列 VID:PID", &[(0x2516, 0xFFFF)]),
-    m!("CROCIRIS", "X7 / X7 Ultra Max", MOUSE, "crox", "X7 Receiver 8K 36F9:AA20", &[(0x36F9, 0xAA20)]),
+    m!("CROCIRIS", "X7 / X7 Ultra Max", MOUSE, "crociris", "X7 Receiver 8K 36F9:AA20", &[(0x36F9, 0xAA20)]),
     m!("XIBERIA", "K03S Wireless 7.1", HS, "cm55", "接收器 36F9:C001；55 65 电量帧（与 MCHOSE 同族）", &[(0x36F9, 0xC001)]),
     m!("Press Play", "ICARUS V2 Nearlink", PAD, "pressplay", "接收器 7768:6434；蓝牙走 Windows", &[(0x7768, 0x6434)]),
     m!("HyperX", "Cloud / Pulsefire 无线耳机与鼠标", COMBO, "hyperx", "03F0 全系", &[(0x03F0, 0xFFFF)]),
@@ -103,9 +103,9 @@ pub const MODELS: &[Model] = &[
     m!("ATK", "V100 键盘", KB, "sonix", "2.4G 接收器 373B:305F", &[(0x373B, 0x305F)]),
     m!("Redragon", "K1NG M999（Evision 控制器）", KB, "evision", "2.4G 接收器 320F:226F", &[(0x320F, 0x226F)]),
     // ── 行 41-52 ──
-    m!("Audeze", "Maxwell / Maxwell 2 / Maxwell Xbox", HS, "audeze", "3329:4B18 / 4B19 / 4B1A / 4B1E / 4B29", &[(0x3329, 0x4B18), (0x3329, 0x4B19), (0x3329, 0x4B1A), (0x3329, 0x4B1E), (0x3329, 0x4B29)]),
-    m!("ENDORFY", "Viro Wireless", HS, "endorfy", "2.4G 接收器 3738:0072", &[(0x3738, 0x0072)]),
-    m!("Turtle Beach", "Stealth 700 Gen 3", HS, "turtle", "发射器 10F5:2251 / 2262，线缆 10F5:2253", &[(0x10F5, 0x2251), (0x10F5, 0x2262), (0x10F5, 0x2253)]),
+    m!("Audeze", "Maxwell / Maxwell 2 / Maxwell Xbox", HS, "race", "3329:4B18 / 4B19 / 4B1A / 4B1E / 4B29", &[(0x3329, 0x4B18), (0x3329, 0x4B19), (0x3329, 0x4B1A), (0x3329, 0x4B1E), (0x3329, 0x4B29)]),
+    m!("ENDORFY", "Viro Wireless", HS, "race", "2.4G 接收器 3738:0072", &[(0x3738, 0x0072)]),
+    m!("Turtle Beach", "Stealth 700 Gen 3", HS, "turtlebeach", "发射器 10F5:2251 / 2262，线缆 10F5:2253", &[(0x10F5, 0x2251), (0x10F5, 0x2262), (0x10F5, 0x2253)]),
     m!("AKG", "N9 Hybrid", HS, "jbl", "USB 接收器 0ECB:20D9", &[(0x0ECB, 0x20D9)]),
     m!("NZXT", "Lift Elite Wireless", MOUSE, "nzxt", "接收器 1E71:2101 / 线缆 1E71:2129", &[(0x1E71, 0x2101), (0x1E71, 0x2129)]),
     m!("Poly / Plantronics", "Voyager 8200 UC（BT600 适配器）", HS, "gn", "047F:02EE / 047F:02F7", &[(0x047F, 0x02EE), (0x047F, 0x02F7)]),
@@ -120,7 +120,7 @@ pub const MODELS: &[Model] = &[
     m!("Taidu 钛度", "TSG808", MOUSE, "compxfeat", "Compx 2.4G 接收器 3554:F5D5", &[(0x3554, 0xF5D5)]),
     m!("Areson / Redragon", "M915RGB-WL / Storm Pro M808-KS / M913 Impact Elite", MOUSE, "compxfeat", "接收器 25A7:FA07 / FA08", &[(0x25A7, 0xFA07), (0x25A7, 0xFA08)]),
     m!("XTRFY", "M4 RGB Wireless", MOUSE, "compxfeat", "接收器 25A7:FA99", &[(0x25A7, 0xFA99)]),
-    m!("Ninjutso", "Sora / Sora V2 / Ten / Ten Air", MOUSE, "ninjutso", "1915:AE11 / AE1C，093A:E020 / EB01，Delux M800 Pro 接收器 248A:5B2F", &[(0x1915, 0xAE11), (0x1915, 0xAE1C), (0x093A, 0xE020), (0x093A, 0xEB01), (0x248A, 0x5B2F)]),
+    m!("Ninjutso", "Sora / Sora V2 / Ten / Ten Air", MOUSE, "sprime", "1915:AE11 / AE1C，093A:E020 / EB01，Delux M800 Pro 接收器 248A:5B2F", &[(0x1915, 0xAE11), (0x1915, 0xAE1C), (0x093A, 0xE020), (0x093A, 0xEB01), (0x248A, 0x5B2F)]),
     m!("Sprime", "PM1", MOUSE, "sprime", "接收器 1915:AC1C / AD8C", &[(0x1915, 0xAC1C), (0x1915, 0xAD8C)]),
     m!("RAWM / SADES", "Leviathan V4 / ES21 / ER21 / G11 / Dagger", MOUSE, "rawm", "HS Receiver 1915:2346；RAWM 接收器 1915:232A–234B", &[(0x1915, 0x2346), (0x1915, 0x232A), (0x1915, 0x234B)]),
     // ── 行 59-63 AULA / DAREU / SONiX ──
@@ -159,7 +159,7 @@ pub const MODELS: &[Model] = &[
     m!("Generic", "wireless 2.4G Dongle", KB, "sonix", "36B0:2003", &[(0x36B0, 0x2003)]),
     m!("JZM", "JZM5", KB, "sonix", "362D:D107", &[(0x362D, 0xD107)]),
     // ── 行 64-68 ──
-    m!("Lofree", "Flow2 84 (OE927)", KB, "lofree", "接收器 388D:0002；需 LF2-v1 固件，出厂固件无电量", &[(0x388D, 0x0002)]),
+    m!("Lofree", "Flow2 84 (OE927)", KB, "sonix", "接收器 388D:0002；需 LF2-v1 固件，出厂固件无电量", &[(0x388D, 0x0002)]),
     m!("PMO / WOBKEY", "Wave 75 RGB / Aurora 80 / P75 / 80", KB, "pmo", "36B0:3002 接收器 / 36B0:3009 线缆 / 3004 / 302B / 3012", &[(0x36B0, 0x3002), (0x36B0, 0x3009), (0x36B0, 0x3004), (0x36B0, 0x302B), (0x36B0, 0x3012)]),
     m!("URX / EVO80", "Core75 / EVO80", KB, "pmo", "36B0 同族接收器；VIA custom-get 08 00 07", &[]),
     m!("Sharkoon", "Skiller SGM50W", MOUSE, "compxfeat", "接收器 260D:1125（Compx 工具）", &[(0x260D, 0x1125)]),
@@ -203,7 +203,10 @@ pub const MODELS: &[Model] = &[
     m!("Wraith", "W1 / W1 Freestyle", MOUSE, "incott", "093A:522C / 622C（与 Incott 同 id，按型号代码区分）", &[]),
     m!("Fantech", "Helios Go XD5 / Raigor III / Raigor II WG10", MOUSE, "compxfeat", "25A7:FA7B 有线 / FA7C 接收器；1EA7:0066 / 1EA7:0064", &[(0x25A7, 0xFA7B), (0x25A7, 0xFA7C), (0x1EA7, 0x0066), (0x1EA7, 0x0064)]),
     m!("Solakaka", "SM809 Pro（ELAN 控制器）", MOUSE, "solakaka", "接收器 04F3:026F / 线缆 04F3:026E", &[(0x04F3, 0x026F), (0x04F3, 0x026E)]),
-    m!("Sony", "DualShock 4 / DualSense / DualSense Edge / INZONE H9·H7 / INZONE Buds", PAD, "sony", "054C:0E53 接收器等；USB / 蓝牙 / 无线适配器", &[(0x054C, 0x0E53)]),
+    m!("Sony", "DualShock 4 / DualSense / DualSense Edge", PAD, "ps", "USB / 蓝牙输入报告", &[]),
+    m!("Sony INZONE", "H9 II / H5 / INZONE Buds", HS, "inzone", "FF04 报告 02（0FA8 / 0EBF / 0EC2）", &[(0x054C, 0x0FA8), (0x054C, 0x0EBF), (0x054C, 0x0EC2)]),
+    m!("Sony INZONE", "H9 / H7（第一代）", HS, "inzone", "054C:0E53 只开放串口 460800，HID 通道读不到", &[(0x054C, 0x0E53)]),
+    m!("Sony", "PULSE Explore（PlayStation Link 适配器）", BUDS, "pslink", "054C:0ECC Feature 82/A0/B0", &[(0x054C, 0x0ECC)]),
     m!("Fractal Design", "Scape 耳机", HS, "", "2.4G 接收器或 USB-C 线缆（上游未列 VID:PID）", &[]),
     m!("Jabra", "GN Protocol 全系（Evolve2 / Evolve3 等）", HS, "gn", "0B0E 全系，Jabra Link 接收器 0B0E:2E51", &[(0x0B0E, 0x2E51), (0x0B0E, 0xFFFF)]),
     m!("Flydigi", "Vader 5 Pro 黑武士 5 Pro / Apex 5", PAD, "flydigi", "37D7:2401 / 37D7:2501", &[(0x37D7, 0x2401), (0x37D7, 0x2501)]),
@@ -231,7 +234,7 @@ pub const MODELS: &[Model] = &[
     m!("Darmoshark", "M3 / M3S", MOUSE, "darmoshark", "Telink 接收器 248A:FF30 / FF31", &[(0x248A, 0xFF30), (0x248A, 0xFF31)]),
     m!("Darmoshark", "M3S Pro", MOUSE, "nordic52", "Nordic 1K 接收器 1915:0723", &[(0x1915, 0x0723)]),
     m!("WAIZOWL", "OGM Wireless", MOUSE, "nordic52", "接收器 1915:0727", &[(0x1915, 0x0727)]),
-    m!("Alienware", "AW920H", HS, "alienware", "接收器 413C:A515", &[(0x413C, 0xA515)]),
+    m!("Alienware", "AW920H", HS, "race", "接收器 413C:A515", &[(0x413C, 0xA515)]),
     m!("Niceboy", "MW400", MOUSE, "niceboy", "接收器 248A:FA02", &[(0x248A, 0xFA02)]),
     m!("蓝牙设备（通用）", "任何在 Windows 设置里显示电量的蓝牙设备", OTHER, "ble", "本项目暂无蓝牙栈", &[]),
     m!("Generic HID", "支持标准 HID Battery Strength 的设备", OTHER, "hidusage", "Usage 0x06:0x20", &[]),
