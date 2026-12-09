@@ -39,36 +39,52 @@ jobs:
       - name: Install frontend deps
         run: npm ci
 
+      # 先算好 release 标签/名字（表达式太复杂时 GitHub 的 workflow 解析器会报错，
+      # 放进 shell 步骤里算最稳）
+      - name: Compute release metadata
+        id: meta
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            "tag=$env:GITHUB_REF_NAME" >> $env:GITHUB_OUTPUT
+            "name=2.4G Battery Viewer $env:GITHUB_REF_NAME" >> $env:GITHUB_OUTPUT
+            "prerelease=false" >> $env:GITHUB_OUTPUT
+          } else {
+            "tag=build-$env:GITHUB_RUN_NUMBER" >> $env:GITHUB_OUTPUT
+            "name=2.4G Battery Viewer build #$env:GITHUB_RUN_NUMBER" >> $env:GITHUB_OUTPUT
+            "prerelease=true" >> $env:GITHUB_OUTPUT
+          }
+
       # tauri-action 会跑 beforeBuildCommand（npm run build）、打 NSIS 包，
-      # 并把 bundle 产物传到一个新的 GitHub Release。
+      # 并把 bundle 产物传到新建的 GitHub Release。
       - name: Build & create release
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tauriScript: npm run tauri build
-          tagName: ${{ github.ref_type == 'tag' && github.ref_name || format('build-{0}', github.run_number) }}
-          releaseName: ${{ github.ref_type == 'tag' && format('2.4G Battery Viewer {0}', github.ref_name) || format('2.4G Battery Viewer · build #{0}', github.run_number) }}
+          tagName: ${{ steps.meta.outputs.tag }}
+          releaseName: ${{ steps.meta.outputs.name }}
           releaseBody: |-
-            Windows x64 自动构建。
+            自动构建（Windows x64）。
 
             提交：${{ github.sha }}
             分支 / 标签：${{ github.ref_name }}
             触发：${{ github.event_name }}（${{ github.actor }}）
 
             资产：
-            - `*_x64-setup.exe`（NSIS 安装包，默认装到当前用户）
-            - `battery-viewer.exe`（免安装的单文件，可直接替换本地 exe）
+            - *_x64-setup.exe —— NSIS 安装包（默认装到当前用户）
+            - battery-viewer.exe —— 免安装单文件
           releaseDraft: false
-          prerelease: ${{ github.ref_type != 'tag' }}
+          prerelease: ${{ steps.meta.outputs.prerelease }}
           args: ''
 
       # bundle 里只有安装包；再把裸 exe 也挂到同一个 release
       - name: Upload portable exe
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('build-{0}', github.run_number) }}
-          name: ${{ github.ref_type == 'tag' && format('2.4G Battery Viewer {0}', github.ref_name) || format('2.4G Battery Viewer · build #{0}', github.run_number) }}
-          prerelease: ${{ github.ref_type != 'tag' }}
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ${{ steps.meta.outputs.name }}
+          prerelease: ${{ steps.meta.outputs.prerelease }}
           files: src-tauri/target/release/battery-viewer.exe
           fail_on_unmatched_files: true
