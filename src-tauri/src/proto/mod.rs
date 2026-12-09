@@ -2,6 +2,8 @@
 pub mod astro;
 pub mod aula;
 pub mod beiying;
+pub mod beitong;
+pub mod bitdo;
 pub mod cm;
 pub mod compxfeat;
 pub mod crociris;
@@ -12,6 +14,8 @@ pub mod drivercore;
 pub mod endgame;
 pub mod evision;
 pub mod finalmouse;
+pub mod flydigi;
+pub mod gamesir;
 pub mod generic;
 pub mod gn;
 pub mod hidpp;
@@ -30,6 +34,7 @@ pub mod niceboy;
 pub mod nzxt;
 pub mod pmo;
 pub mod pressplay;
+pub mod ps;
 pub mod race;
 pub mod rapoo;
 pub mod rawm;
@@ -40,11 +45,13 @@ pub mod razer;
 pub mod registry;
 pub mod rkmg;
 pub mod roccat;
+pub mod sapjoy;
 pub mod scyrox;
 pub mod solakaka;
 pub mod sonix;
 pub mod sprime;
 pub mod steelseries;
+pub mod switchpro;
 pub mod turtlebeach;
 pub mod xenta;
 
@@ -156,6 +163,13 @@ pub const PROTOCOLS: &[ProtocolMeta] = &[
     ProtocolMeta { id: "keychronkb", name: "Keychron 键盘（QMK 补丁）", description: "KC_GET_BATTERY 补丁后由 A4 返回电量" },
     ProtocolMeta { id: "razers", name: "Razer 耳机", description: "Avnera Feature FF，或 02 帧的 21/2A 查询" },
     ProtocolMeta { id: "incott", name: "Incott / Wraith", description: "FF05:0001 状态帧 09（压缩 / 老两种布局）" },
+    ProtocolMeta { id: "gamesir", name: "GameSir 手柄", description: "FF7A 的 01 01 / BaseInfo；Cyclone 2 用 FFF0:0040" },
+    ProtocolMeta { id: "bitdo", name: "8BitDo 手柄", description: "D-input 第 14 字节；X-input 走 FF7A 的 81 04 21 01" },
+    ProtocolMeta { id: "beitong", name: "BEITONG 手柄", description: "00FF:0003 报告 02，半字节置换后的 02 15" },
+    ProtocolMeta { id: "flydigi", name: "Flydigi 手柄", description: "FFA0:0001 的 5A A5 01 信息查询" },
+    ProtocolMeta { id: "switchpro", name: "Switch Pro 手柄", description: "报告 0x30 第 2 字节的档位与充电位" },
+    ProtocolMeta { id: "sapjoy", name: "GameSir SAPJoy", description: "FFA0:0001 的 07 03 0A 01 设备信息帧" },
+    ProtocolMeta { id: "ps", name: "Sony DualShock / DualSense", description: "输入报告的档位字节（DS4 30/32、DualSense 53/54）" },
 ];
 
 pub fn meta(id: &str) -> Option<&'static ProtocolMeta> {
@@ -224,6 +238,15 @@ pub fn candidates(dev: &DeviceInfo, override_id: Option<&str>) -> Vec<&'static s
             v.push("sprime");
             v.push("rawm");
         }
+        0x3537 => {
+            v.push("gamesir");
+            v.push("sapjoy");
+        }
+        0x2dc8 => v.push("bitdo"),
+        0x37d7 => v.push("flydigi"),
+        0x054c => v.push("ps"),
+        0x057e => v.push("switchpro"),
+        0x20bc => v.push("beitong"),
         0x3367 => v.push("endgame"),
         0x32c2 => v.push("dexp"),
         0x248a => v.push("darmoshark"),
@@ -435,6 +458,35 @@ pub fn pick_iface<'a>(dev: &'a DeviceInfo, proto: &str) -> Option<&'a HidInterfa
             .iter()
             .find(|i| i.usage_page == 0xff01 && i.usage == 0x0010)
             .or_else(|| ifaces.iter().find(|i| i.usage_page >= 0xff00 && i.output_len >= 11 && i.input_len >= 10)),
+        "ps" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0x0001 && i.usage == 0x0005)
+            .or_else(|| ifaces.iter().find(|i| i.input_len >= 33)),
+        "sapjoy" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xffa0 && i.usage == 0x0001 && i.output_len >= 32)
+            .or_else(|| ifaces.iter().find(|i| i.output_len >= 32 && i.input_len >= 15)),
+        "flydigi" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xffa0 && i.usage == 0x0001)
+            .or_else(|| ifaces.iter().find(|i| i.input_len >= 12 && i.output_len >= 6 && i.usage_page >= 0xff00)),
+        "switchpro" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0x0001 && (i.usage == 0x04 || i.usage == 0x05) && i.input_len >= 13)
+            .or_else(|| ifaces.iter().find(|i| i.input_len >= 13 && i.input_len <= 64)),
+        "gamesir" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff7a || (i.usage_page == 0xfff0 && i.usage == 0x0040))
+            .or_else(|| ifaces.iter().find(|i| i.output_len >= 64 && i.usage_page >= 0xff00)),
+        "bitdo" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0x0001 && i.usage == 0x0005 && i.input_len >= 15)
+            .or_else(|| ifaces.iter().find(|i| (i.usage_page == 0xff7a || i.usage_page == 0xffa0) && i.usage == 0x0001))
+            .or_else(|| ifaces.iter().find(|i| i.output_len >= 64 && i.usage_page >= 0xff00)),
+        "beitong" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0x00ff && i.usage == 0x0003)
+            .or_else(|| ifaces.iter().find(|i| i.output_len >= 64 && i.input_len >= 64)),
         "incott" => ifaces
             .iter()
             .find(|i| i.usage_page == 0xff05 && i.usage == 0x0001)
@@ -578,6 +630,13 @@ pub fn read_once(
         "keychron" | "keychronkb" => keychron::read(api, iface, timeout_ms),
         "razers" => razers::read(api, iface, timeout_ms),
         "incott" => incott::read(api, iface, timeout_ms),
+        "gamesir" => gamesir::read(api, iface, timeout_ms),
+        "bitdo" => bitdo::read(api, iface, timeout_ms),
+        "beitong" => beitong::read(api, iface, timeout_ms),
+        "flydigi" => flydigi::read(api, iface, timeout_ms),
+        "ps" => ps::read(api, iface, timeout_ms),
+        "sapjoy" => sapjoy::read(api, iface, timeout_ms),
+        "switchpro" => switchpro::read(api, iface, timeout_ms),
         other => Err(format!("未知协议 {other}")),
     };
     let _ = started;
