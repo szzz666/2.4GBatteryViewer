@@ -6,14 +6,20 @@ pub mod cm;
 pub mod compxfeat;
 pub mod crociris;
 pub mod darkrim;
+pub mod darmoshark;
 pub mod dexp;
 pub mod drivercore;
 pub mod endgame;
 pub mod evision;
+pub mod finalmouse;
 pub mod generic;
+pub mod gn;
 pub mod hidpp;
 pub mod jbl;
 pub mod machenike;
+pub mod mcha5;
+pub mod mcg3;
+pub mod mhkb;
 pub mod mhmodern;
 pub mod msi;
 pub mod nordic;
@@ -24,6 +30,7 @@ pub mod pmo;
 pub mod pressplay;
 pub mod race;
 pub mod rapoo;
+pub mod rawm;
 pub mod vaxee;
 pub mod rog;
 pub mod razer;
@@ -135,6 +142,13 @@ pub const PROTOCOLS: &[ProtocolMeta] = &[
     ProtocolMeta { id: "turtlebeach", name: "Turtle Beach", description: "RACE 0x9942/0x9902 + CoAP GSI JSON（Stealth 700 Gen 3）" },
     ProtocolMeta { id: "mhmodern", name: "MCHOSE 现代", description: "FF01:0001 上的输出报告 4D，命令 0x0900 读设备信息" },
     ProtocolMeta { id: "astro", name: "ASTRO A50/A20", description: "FF32/FF31:0074 报告 02：0C 帧 / 7C 电量 / 72 UI" },
+    ProtocolMeta { id: "mcha5", name: "MCHOSE A5 一代", description: "FFFF 页 Feature 0 + 命令 0x83（2023 系）" },
+    ProtocolMeta { id: "mcg3", name: "MCHOSE G3", description: "FF01:0010 输出 55 30 A5 0B" },
+    ProtocolMeta { id: "mhkb", name: "MCHOSE GLW 键盘", description: "0001:0000 上的 55/AA 帧，func config 读电量" },
+    ProtocolMeta { id: "gn", name: "GN Protocol（Jabra / Poly）", description: "05 dst 00 seq 42 12 02 → [flags][电量]" },
+    ProtocolMeta { id: "darmoshark", name: "Darmoshark", description: "Feature 0x51 的 03 bond / 06 identify" },
+    ProtocolMeta { id: "rawm", name: "RAWM / SADES", description: "FF00:0001 的 RAWM HUB 事件流（QUERY 返回 JSON）" },
+    ProtocolMeta { id: "finalmouse", name: "Finalmouse", description: "xpanel 帧：80|命令，状态帧 5/36/37/38" },
 ];
 
 pub fn meta(id: &str) -> Option<&'static ProtocolMeta> {
@@ -161,8 +175,11 @@ pub fn candidates(dev: &DeviceInfo, override_id: Option<&str>) -> Vec<&'static s
             v.push("nordic52");
             v.push("nordic54");
         }
+        0x2023 => v.push("mcha5"),
         0x3837 => {
             v.push("mhmodern");
+            v.push("mcg3");
+            v.push("mhkb");
             v.push("mchose");
             v.push("cm55");
             v.push("nordic52");
@@ -186,13 +203,19 @@ pub fn candidates(dev: &DeviceInfo, override_id: Option<&str>) -> Vec<&'static s
         }
         0x373e | 0x36a7 => v.push("drivercore"),
         0x04f3 => v.push("solakaka"),
-        0x1915 => v.push("sprime"),
+        0x1915 => {
+            v.push("sprime");
+            v.push("rawm");
+        }
         0x3367 => v.push("endgame"),
         0x32c2 => v.push("dexp"),
+        0x248a => v.push("darmoshark"),
         0x3057 => v.push("vaxee"),
         0x7768 => v.push("pressplay"),
+        0x0b0e | 0x047f => v.push("gn"),
         0x10f5 => v.push("turtlebeach"),
         0x395a => v.push("scyrox"),
+        0x361d => v.push("finalmouse"),
         0x24ae => v.push("rapoo"),
         0x3329 | 0x3738 => v.push("race"),
         0x1e71 => v.push("nzxt"),
@@ -383,6 +406,35 @@ pub fn pick_iface<'a>(dev: &'a DeviceInfo, proto: &str) -> Option<&'a HidInterfa
             .iter()
             .find(|i| (i.usage_page == 0xff32 || i.usage_page == 0xff31) && i.usage == 0x0074)
             .or_else(|| ifaces.iter().find(|i| i.usage_page >= 0xff00 && i.output_len >= 64)),
+        "mcha5" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xffff && i.feature_len >= 64)
+            .or_else(|| ifaces.iter().find(|i| i.feature_len >= 64 && i.usage_page >= 0xff00)),
+        "mcg3" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff01 && i.usage == 0x0010)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page >= 0xff00 && i.output_len >= 11 && i.input_len >= 10)),
+        "finalmouse" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff00)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page >= 0xff00 && i.output_len >= 5)),
+        "rawm" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff00 && i.usage == 0x0001)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page >= 0xff00 && i.output_len >= 64)),
+        "darmoshark" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0x008c && i.usage == 1 && i.feature_len >= 33)
+            .or_else(|| ifaces.iter().find(|i| i.feature_len >= 33)),
+        "gn" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff00 && (i.usage == 0x05 || i.usage == 0x01) && i.output_len >= 64)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page >= 0xff00 && i.output_len >= 64)),
+        "mhkb" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0x0001 && i.usage == 0x0000 && i.output_len >= 32)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page == 0xff31 && i.usage == 0x0074))
+            .or_else(|| ifaces.iter().find(|i| i.output_len >= 32 && i.input_len >= 32)),
         "mhmodern" => ifaces
             .iter()
             .find(|i| (i.usage_page == 0xff01 || i.usage_page == 0xff80) && i.usage == 0x0001 && i.output_len >= 64)
@@ -481,6 +533,13 @@ pub fn read_once(
         "turtlebeach" => turtlebeach::read(api, iface, timeout_ms),
         "mhmodern" => mhmodern::read(api, iface, timeout_ms),
         "astro" => astro::read(api, iface, timeout_ms),
+        "mcha5" => mcha5::read(api, iface, timeout_ms),
+        "mcg3" => mcg3::read(api, iface, timeout_ms),
+        "mhkb" => mhkb::read(api, iface, timeout_ms),
+        "gn" => gn::read(api, iface, timeout_ms),
+        "darmoshark" => darmoshark::read(api, iface, timeout_ms),
+        "rawm" => rawm::read(api, iface, timeout_ms),
+        "finalmouse" => finalmouse::read(api, iface, timeout_ms),
         other => Err(format!("未知协议 {other}")),
     };
     let _ = started;

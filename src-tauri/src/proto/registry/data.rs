@@ -173,6 +173,7 @@ pub const MODELS: &[Model] = &[
     m!("ASUS ROG", "Cetra Open Wireless 耳机", BUDS, "rog", "SpeedNova 接收器 0B05:1CAC（左/右/仓）", &[(0x0B05, 0x1CAC)]),
     m!("Machenike", "L7 Arctic / L7 Mix", MOUSE, "machenike", "接收器 248A:FF4C / 线缆 248A:FF4E", &[(0x248A, 0xFF4C), (0x248A, 0xFF4E)]),
     m!("MCHOSE", "K7 V2 Ultra+ / A7 V2 Ultra+（现代协议）", MOUSE, "mhmodern", "接收器 3837:1014 / 线缆 4028，另有 1018 / 1016 / 102C / 102D", &[(0x3837, 0x1014), (0x3837, 0x4028), (0x3837, 0x1018), (0x3837, 0x1016), (0x3837, 0x102C), (0x3837, 0x102D)]),
+    m!("MCHOSE", "G3 V2", MOUSE, "mcg3", "接收器 3837:4245 / 线缆 3837:418C", &[(0x3837, 0x4245), (0x3837, 0x418C)]),
     m!("MCHOSE", "L7 / L7 Pro / L7 Ultra / M7 / A7 / K7 鼠标", MOUSE, "mchose", "3837:100C / 1001 / 100B / 1014 / 4028 / 4016 / 4245 / 418C / 1018 / 1016 / 102C / 102D", &[(0x3837, 0x100C), (0x3837, 0x1001), (0x3837, 0x100B), (0x3837, 0x1014), (0x3837, 0x4028), (0x3837, 0x4016), (0x3837, 0x4245), (0x3837, 0x418C), (0x3837, 0x1018), (0x3837, 0x1016), (0x3837, 0x102C), (0x3837, 0x102D)]),
     m!("MSI", "VERSA 300 ELITE WIRELESS / CLUTCH GM31 / GM41", MOUSE, "msi", "0DB0:9E22 / 0D3C / 0D3B / 0D4C / 0D4B", &[(0x0DB0, 0x9E22), (0x0DB0, 0x0D3C), (0x0DB0, 0x0D3B), (0x0DB0, 0x0D4C), (0x0DB0, 0x0D4B)]),
     // ── 行 76-83 MCHOSE ──
