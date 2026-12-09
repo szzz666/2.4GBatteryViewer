@@ -15,6 +15,7 @@ pub mod finalmouse;
 pub mod generic;
 pub mod gn;
 pub mod hidpp;
+pub mod incott;
 pub mod jbl;
 pub mod keychron;
 pub mod machenike;
@@ -32,6 +33,7 @@ pub mod pressplay;
 pub mod race;
 pub mod rapoo;
 pub mod rawm;
+pub mod razers;
 pub mod vaxee;
 pub mod rog;
 pub mod razer;
@@ -152,6 +154,8 @@ pub const PROTOCOLS: &[ProtocolMeta] = &[
     ProtocolMeta { id: "finalmouse", name: "Finalmouse", description: "xpanel 帧：80|命令，状态帧 5/36/37/38" },
     ProtocolMeta { id: "keychron", name: "Keychron", description: "键盘 FF60 的 B2/A4；鼠标 Launcher 的 01/41 帧" },
     ProtocolMeta { id: "keychronkb", name: "Keychron 键盘（QMK 补丁）", description: "KC_GET_BATTERY 补丁后由 A4 返回电量" },
+    ProtocolMeta { id: "razers", name: "Razer 耳机", description: "Avnera Feature FF，或 02 帧的 21/2A 查询" },
+    ProtocolMeta { id: "incott", name: "Incott / Wraith", description: "FF05:0001 状态帧 09（压缩 / 老两种布局）" },
 ];
 
 pub fn meta(id: &str) -> Option<&'static ProtocolMeta> {
@@ -173,7 +177,10 @@ pub fn candidates(dev: &DeviceInfo, override_id: Option<&str>) -> Vec<&'static s
         }
     }
     match dev.vendor_id {
-        0x1532 => v.push("razer"),
+        0x1532 => {
+            v.push("razer");
+            v.push("razers");
+        }
         0x3554 => {
             // LAMZU 在 3554 上也用 DriverCore，所以 Compx 之后补一次
             v.push("nordic52");
@@ -212,6 +219,7 @@ pub fn candidates(dev: &DeviceInfo, override_id: Option<&str>) -> Vec<&'static s
         }
         0x373e | 0x36a7 => v.push("drivercore"),
         0x04f3 => v.push("solakaka"),
+        0x093a => v.push("incott"),
         0x1915 => {
             v.push("sprime");
             v.push("rawm");
@@ -427,6 +435,15 @@ pub fn pick_iface<'a>(dev: &'a DeviceInfo, proto: &str) -> Option<&'a HidInterfa
             .iter()
             .find(|i| i.usage_page == 0xff01 && i.usage == 0x0010)
             .or_else(|| ifaces.iter().find(|i| i.usage_page >= 0xff00 && i.output_len >= 11 && i.input_len >= 10)),
+        "incott" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff05 && i.usage == 0x0001)
+            .or_else(|| ifaces.iter().find(|i| i.input_len >= 9 && i.input_len <= 34)),
+        "razers" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff00 && i.usage == 0x0001 && i.feature_len >= 64)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page >= 0xff00 && i.output_len >= 64))
+            .or_else(|| ifaces.iter().find(|i| i.interface_number == 5)),
         "keychron" | "keychronkb" => ifaces
             .iter()
             .find(|i| i.usage_page == 0xff60 && i.usage == 0x0061 && i.output_len >= 33)
@@ -559,6 +576,8 @@ pub fn read_once(
         "rawm" => rawm::read(api, iface, timeout_ms),
         "finalmouse" => finalmouse::read(api, iface, timeout_ms),
         "keychron" | "keychronkb" => keychron::read(api, iface, timeout_ms),
+        "razers" => razers::read(api, iface, timeout_ms),
+        "incott" => incott::read(api, iface, timeout_ms),
         other => Err(format!("未知协议 {other}")),
     };
     let _ = started;

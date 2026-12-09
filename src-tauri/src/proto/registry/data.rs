@@ -96,7 +96,8 @@ pub const MODELS: &[Model] = &[
     m!("CHERRY XTRFY", "无线鼠标", MOUSE, "cherry", "1K 接收器 046A:0330", &[(0x046A, 0x0330)]),
     m!("Arbiter Studio", "Akitsu / Akitsu 3950 / Akitsu Medium", MOUSE, "drivercore", "373E:0009 / 000A / 0038 / 0039 / 0066 / 0067", &[(0x373E, 0x0009), (0x373E, 0x000A), (0x373E, 0x0038), (0x373E, 0x0039), (0x373E, 0x0066), (0x373E, 0x0067)]),
     // ── 行 36-40 ──
-    m!("Endgame Gear", "OP1w 4K / XM2w 4K / XM2we", MOUSE, "endgame", "4K 接收器；XM2we 接收器 3367:1961", &[(0x3367, 0x1961)]),
+    m!("Endgame Gear", "XM2we（WE 系）", MOUSE, "nordic52", "原接收器 3367:1961", &[(0x3367, 0x1961)]),
+    m!("Endgame Gear", "OP1w 4K / XM2w 4K", MOUSE, "endgame", "共享 4K 接收器 3367:1970", &[(0x3367, 0x1970)]),
     m!("ATK / VGN / Feker / Wobkey", "V75X / S99 / V98 Pro / N75 Pro / VXE75 / V87 / Alice80 / Rainy 75", KB, "evision", "2.4G 接收器 320F:5088 / 线缆 320F:5055", &[(0x320F, 0x5088), (0x320F, 0x5055)]),
     m!("ATK", "Z87 键盘", KB, "sonix", "2.4G 接收器 373B:1012", &[(0x373B, 0x1012)]),
     m!("ATK", "V100 键盘", KB, "sonix", "2.4G 接收器 373B:305F", &[(0x373B, 0x305F)]),
