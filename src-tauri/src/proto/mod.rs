@@ -6,6 +6,7 @@ pub mod beiying;
 pub mod beitong;
 pub mod bitdo;
 pub mod cm;
+pub mod cmice;
 pub mod compxfeat;
 pub mod crociris;
 pub mod darkrim;
@@ -16,6 +17,7 @@ pub mod endgame;
 pub mod evision;
 pub mod finalmouse;
 pub mod flydigi;
+pub mod fractal;
 pub mod g435;
 pub mod g735;
 pub mod gamesir;
@@ -56,6 +58,7 @@ pub mod roccat;
 pub mod royuan;
 pub mod sapjoy;
 pub mod scyrox;
+pub mod semico;
 pub mod solakaka;
 pub mod sonix;
 pub mod sprime;
@@ -63,7 +66,10 @@ pub mod steamctl;
 pub mod steelseries;
 pub mod switchpro;
 pub mod turtlebeach;
+pub mod wobkey;
 pub mod xenta;
+pub mod zebronics;
+pub mod zowie;
 
 use crate::model::{BatteryState, DeviceInfo, HidInterface, Reading, ProtocolTry};
 use crate::model::HidInterface as Iface;
@@ -190,6 +196,12 @@ pub const PROTOCOLS: &[ProtocolMeta] = &[
     ProtocolMeta { id: "mcl7u", name: "MCHOSE 0x12（L7 Ultra+）", description: "FF01:0001 Feature 0x12，载荷整体取反" },
     ProtocolMeta { id: "maono", name: "MAONO PD200W", description: "000C:0001 的 C4 帧，电池寄存器 0x0042" },
     ProtocolMeta { id: "hero68", name: "AULA HERO 68 Air", description: "09 66 链路：4 数据帧 + trailer，逐帧 ACK" },
+    ProtocolMeta { id: "zowie", name: "ZOWIE", description: "04A5 的 A5 03：mV + 电量（EC-CW 系）" },
+    ProtocolMeta { id: "fractal", name: "Fractal Scape", description: "02 <类型> 21 的 GET_DEVICE_STATE" },
+    ProtocolMeta { id: "zebronics", name: "Compx Zebronics", description: "FF02:0002 Feature 06 的 7 字节状态" },
+    ProtocolMeta { id: "cmice", name: "Cooler Master", description: "46 81 00 → 47 81 状态报告" },
+    ProtocolMeta { id: "semico", name: "Semico 键盘", description: "AA 55 CC 33 0E 只读状态查询" },
+    ProtocolMeta { id: "wobkey", name: "Wobkey Rainy75", description: "FF60 的 BE 93 使能 + BE BB 遥测" },
 ];
 
 pub fn meta(id: &str) -> Option<&'static ProtocolMeta> {
@@ -241,6 +253,7 @@ pub fn candidates(dev: &DeviceInfo, override_id: Option<&str>) -> Vec<&'static s
         0x2e3c => v.push("rkmg"),
         0x1e7d => v.push("roccat"),
         0x0db0 => v.push("msi"),
+        0x1a2c => v.push("semico"),
         0x320f => {
             v.push("evision");
             v.push("xenta");
@@ -286,6 +299,9 @@ pub fn candidates(dev: &DeviceInfo, override_id: Option<&str>) -> Vec<&'static s
         0x10f5 => v.push("turtlebeach"),
         0x395a => v.push("scyrox"),
         0x361d => v.push("finalmouse"),
+        0x04a5 => v.push("zowie"),
+        0x36bc => v.push("fractal"),
+        0x2516 => v.push("cmice"),
         0x3434 => {
             v.push("keychron");
             v.push("keychronkb");
@@ -303,7 +319,10 @@ pub fn candidates(dev: &DeviceInfo, override_id: Option<&str>) -> Vec<&'static s
             v.push("hero68");
             v.push("beiying");
         }
-        0x36b0 => v.push("pmo"),
+        0x36b0 => {
+            v.push("pmo");
+            v.push("wobkey");
+        }
         0x05ac | 0x0c45 | 0x342d | 0x36b0 | 0x6d66 | 0x362d | 0x55d4 => v.push("sonix"),
         0x03f0 => v.push("hyperx"),
         0x1b1c => v.push("corsair"),
@@ -432,6 +451,30 @@ pub fn pick_iface<'a>(dev: &'a DeviceInfo, proto: &str) -> Option<&'a HidInterfa
             .iter()
             .find(|i| (i.usage_page == 0xff00 || i.usage_page == 0xfff2) && i.usage == 1 && i.output_len >= 64)
             .or_else(|| ifaces.iter().find(|i| i.usage_page >= 0xff00 && i.output_len >= 64)),
+        "wobkey" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff60 && i.usage == 0x0061 && i.output_len >= 256)
+            .or_else(|| ifaces.iter().find(|i| i.output_len >= 256)),
+        "zowie" => ifaces
+            .iter()
+            .find(|i| i.usage_page >= 0xff00 && i.output_len >= 3)
+            .or_else(|| ifaces.iter().find(|i| i.output_len >= 3)),
+        "fractal" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff00 && i.usage == 0x0001 && i.output_len >= 3)
+            .or_else(|| ifaces.iter().find(|i| i.output_len >= 24 && i.usage_page >= 0xff00)),
+        "zebronics" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff02 && i.usage == 0x0002 && i.feature_len >= 6)
+            .or_else(|| ifaces.iter().find(|i| i.feature_len >= 6)),
+        "cmice" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff0a)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page >= 0xff00 && i.output_len >= 3)),
+        "semico" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff02 && i.usage == 0x0002 && i.output_len >= 7)
+            .or_else(|| ifaces.iter().find(|i| i.output_len >= 7 && i.input_len >= 7)),
         "royuan" => ifaces
             .iter()
             .find(|i| i.usage_page == 0xffff && i.usage == 0x0002 && i.feature_len >= 8)
@@ -721,6 +764,12 @@ pub fn read_once(
         "mcl7u" => mcl7u::read(api, iface, timeout_ms),
         "maono" => maono::read(api, iface, timeout_ms),
         "hero68" => hero68::read(api, iface, timeout_ms),
+        "zowie" => zowie::read(api, iface, timeout_ms),
+        "fractal" => fractal::read(api, iface, timeout_ms),
+        "zebronics" => zebronics::read(api, iface, timeout_ms),
+        "cmice" => cmice::read(api, iface, timeout_ms),
+        "semico" => semico::read(api, iface, timeout_ms),
+        "wobkey" => wobkey::read(api, iface, timeout_ms),
         "steamctl" => steamctl::read(api, iface, timeout_ms),
         "sapjoy" => sapjoy::read(api, iface, timeout_ms),
         "switchpro" => switchpro::read(api, iface, timeout_ms),

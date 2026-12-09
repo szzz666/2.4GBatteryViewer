@@ -60,7 +60,7 @@ pub const MODELS: &[Model] = &[
     m!("Corsair", "Sabre v2 PRO WIRELESS MG", MOUSE, "corsair", "1B1C:2B34", &[(0x1B1C, 0x2B34)]),
     m!("Corsair", "Virtuoso / Void V2 / HS80 MAX 基站（Bragi）", HS, "corsair", "1B1C:1BDC", &[(0x1B1C, 0x1BDC)]),
     // ── 行 11-16 ──
-    m!("Cooler Master", "MM712 / MM731", MOUSE, "", "2.4G 接收器或线缆；上游未列 VID:PID", &[(0x2516, 0xFFFF)]),
+    m!("Cooler Master", "MM712 / MM731", MOUSE, "cmice", "接收器 2516:01B7，线缆 2516:0167（MM731）/ 0169（MM712）", &[(0x2516, 0x01B7), (0x2516, 0x0167), (0x2516, 0x0169)]),
     m!("CROCIRIS", "X7 / X7 Ultra Max", MOUSE, "crociris", "X7 Receiver 8K 36F9:AA20", &[(0x36F9, 0xAA20)]),
     m!("XIBERIA", "K03S Wireless 7.1", HS, "cm55", "接收器 36F9:C001；55 65 电量帧（与 MCHOSE 同族）", &[(0x36F9, 0xC001)]),
     m!("Press Play", "ICARUS V2 Nearlink", PAD, "pressplay", "接收器 7768:6434；蓝牙走 Windows", &[(0x7768, 0x6434)]),
@@ -161,12 +161,13 @@ pub const MODELS: &[Model] = &[
     // ── 行 64-68 ──
     m!("Lofree", "Flow2 84 (OE927)", KB, "sonix", "接收器 388D:0002；需 LF2-v1 固件，出厂固件无电量", &[(0x388D, 0x0002)]),
     m!("PMO / WOBKEY", "Wave 75 RGB / Aurora 80 / P75 / 80", KB, "pmo", "36B0:3002 接收器 / 36B0:3009 线缆 / 3004 / 302B / 3012", &[(0x36B0, 0x3002), (0x36B0, 0x3009), (0x36B0, 0x3004), (0x36B0, 0x302B), (0x36B0, 0x3012)]),
+    m!("Wobkey", "Rainy75 V2", KB, "wobkey", "接收器 36B0:3071 / 线缆 36B0:3075", &[(0x36B0, 0x3071), (0x36B0, 0x3075)]),
     m!("URX / EVO80", "Core75 / EVO80", KB, "pmo", "36B0 同族接收器；VIA custom-get 08 00 07", &[]),
     m!("Sharkoon", "Skiller SGM50W", MOUSE, "compxfeat", "接收器 260D:1125（Compx 工具）", &[(0x260D, 0x1125)]),
     m!("Zenith", "Zenith Pro", MOUSE, "compxfeat", "接收器 260D:1114 / 线缆 260D:1143", &[(0x260D, 0x1114), (0x260D, 0x1143)]),
     m!("AJAZZ", "AK992", KB, "evision", "Telink 接收器 320F:50C3；EVision 集合 FF1C:0092", &[(0x320F, 0x50C3)]),
     // ── 行 69-71 ──
-    m!("ZOWIE", "EC1/EC2/EC3-CW、DW 系、U2", MOUSE, "", "2.4G 接收器；社区记录的只读厂商命令（上游未列 VID:PID）", &[]),
+    m!("ZOWIE", "EC1/EC2/EC3-CW、DW 系、U2", MOUSE, "zowie", "EC-CW 接收器 04A5:8006 / 线缆 8005", &[(0x04A5, 0x8006), (0x04A5, 0x8005)]),
     m!("Royal Kludge", "MG6 Pro", KB, "rkmg", "2.4G 接收器 2E3C:00A6 / 00E6，线缆 2E3C:00A5 / 00E5（QiWang 64 字节帧）", &[(0x2E3C, 0x00A6), (0x2E3C, 0x00E6), (0x2E3C, 0x00A5), (0x2E3C, 0x00E5)]),
     m!("Royal Kludge", "M3", KB, "beiying", "2.4G 接收器 372E:1019 / 线缆 372E:102A", &[(0x372E, 0x1019), (0x372E, 0x102A)]),
     // ── 行 72-75 大厂外设 ──
@@ -198,7 +199,7 @@ pub const MODELS: &[Model] = &[
     m!("Incott", "G23 Pro / G23 V2 / G24", MOUSE, "incott", "接收器 093A:522C / 线缆 093A:622C", &[(0x093A, 0x522C), (0x093A, 0x622C)]),
     m!("Attack Shark / AJAZZ / MSI", "R3 / AJ179 Pro / K86 / X82 PRO HE / AJ159 APEX 8K 底座（Rongyuan 81 型号）", KB, "royuan", "3151:402D / 3151:5007", &[(0x3151, 0x402D), (0x3151, 0x5007)]),
     m!("Attack Shark / IO Nova", "X6 / R1 / X11 / X3 Max / V3 Pro / V6 / X8 Pro / IO Nova SE", MOUSE, "xenta", "Xenta 接收器 1D57:FA60 / 1D57:FA61", &[(0x1D57, 0xFA60), (0x1D57, 0xFA61)]),
-    m!("Attack Shark / AJAZZ", "X98 / AK820 Max Plus（Semico 1A2C）", KB, "sonix", "接收器 1A2C:8FFF，线缆 1A2C:A034 / A036", &[(0x1A2C, 0x8FFF), (0x1A2C, 0xA034), (0x1A2C, 0xA036)]),
+    m!("Attack Shark / AJAZZ", "X98 / AK820 Max Plus（Semico 1A2C）", KB, "semico", "接收器 1A2C:8FFF，线缆 1A2C:A034 / A036", &[(0x1A2C, 0x8FFF), (0x1A2C, 0xA034), (0x1A2C, 0xA036)]),
     // ── 行 92-98 ──
     m!("Wraith", "W1 / W1 Freestyle", MOUSE, "incott", "093A:522C / 622C（与 Incott 同 id，按型号代码区分）", &[]),
     m!("Fantech", "Helios Go XD5 / Raigor III / Raigor II WG10", MOUSE, "compxfeat", "25A7:FA7B 有线 / FA7C 接收器；1EA7:0066 / 1EA7:0064", &[(0x25A7, 0xFA7B), (0x25A7, 0xFA7C), (0x1EA7, 0x0066), (0x1EA7, 0x0064)]),
@@ -207,7 +208,9 @@ pub const MODELS: &[Model] = &[
     m!("Sony INZONE", "H9 II / H5 / INZONE Buds", HS, "inzone", "FF04 报告 02（0FA8 / 0EBF / 0EC2）", &[(0x054C, 0x0FA8), (0x054C, 0x0EBF), (0x054C, 0x0EC2)]),
     m!("Sony INZONE", "H9 / H7（第一代）", HS, "inzone", "054C:0E53 只开放串口 460800，HID 通道读不到", &[(0x054C, 0x0E53)]),
     m!("Sony", "PULSE Explore（PlayStation Link 适配器）", BUDS, "pslink", "054C:0ECC Feature 82/A0/B0", &[(0x054C, 0x0ECC)]),
-    m!("Fractal Design", "Scape 耳机", HS, "", "2.4G 接收器或 USB-C 线缆（上游未列 VID:PID）", &[]),
+    m!("Fractal Design", "Scape 耳机", HS, "fractal", "接收器 36BC:0001 / 线缆 36BC:2001", &[(0x36BC, 0x0001), (0x36BC, 0x2001)]),
+    m!("Zebronics", "Compx 系无线鼠标", MOUSE, "zebronics", "接收器 3554:FC0A 的 Feature 06", &[(0x3554, 0xFC0A)]),
+    m!("IPI / PIAO", "PIAO-2.4G 无线鼠标 / IPI PIAO 有线", MOUSE, "beiying", "接收器 372E:1014，线缆 372E:1056", &[(0x372E, 0x1014), (0x372E, 0x1056)]),
     m!("Jabra", "GN Protocol 全系（Evolve2 / Evolve3 等）", HS, "gn", "0B0E 全系，Jabra Link 接收器 0B0E:2E51", &[(0x0B0E, 0x2E51), (0x0B0E, 0xFFFF)]),
     m!("Flydigi", "Vader 5 Pro 黑武士 5 Pro / Apex 5", PAD, "flydigi", "37D7:2401 / 37D7:2501", &[(0x37D7, 0x2401), (0x37D7, 0x2501)]),
     // ── 行 99-103 手柄 ──

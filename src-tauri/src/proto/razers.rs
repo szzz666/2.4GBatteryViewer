@@ -131,10 +131,97 @@ fn frame02(api: &HidApi, iface: &HidInterface) -> Result<RawReading, String> {
     })
 }
 
-pub fn read(api: &HidApi, iface: &HidInterface, _timeout_ms: i32) -> Result<RawReading, String> {
-    if iface.feature_len >= 64 && iface.usage_page == 0xff00 {
-        avnera(api, iface)
-    } else {
-        frame02(api, iface)
+fn pa_frame(rid: u8, total_len: u8, inner_len: u8, ty: u8, cmd: u8, flag: u8) -> Vec<u8> {
+    let mut b = vec![0u8; 64];
+    b[0] = rid;
+    b[1] = 0x80;
+    b[2] = total_len;
+    b[5] = b'P';
+    b[6] = b'A';
+    b[7] = inner_len;
+    b[9] = ty;
+    b[10] = cmd;
+    b[11] = flag;
+    b
+}
+
+fn pa_query(h: &hidapi::HidDevice, iface: &HidInterface, cmd: u8) -> Option<u8> {
+    let rid = if iface.product_id == 0x053a { 0x01u8 } else { 0x02u8 };
+    let len = (iface.output_len as usize).max(64);
+    let mut remote = pa_frame(rid, 0x07, 0x0e, 0x02, 0xe1, 1);
+    remote.resize(len, 0);
+    drain(h, 2);
+    let _ = h.write(&remote);
+    std::thread::sleep(std::time::Duration::from_millis(35));
+    let mut value = None;
+    for _ in 0..3 {
+        let _ = h.write(&remote);
+        let mut q = pa_frame(rid, 0x08, 0x08, 0x03, cmd, 0);
+        q.resize(len, 0);
+        if h.write(&q).is_err() {
+            break;
+        }
+        let deadline = std::time::Instant::now() + std::time::Duration::from_millis(150);
+        while std::time::Instant::now() < deadline {
+            let remain = deadline.saturating_duration_since(std::time::Instant::now()).as_millis().max(1) as i32;
+            for resp in read_reports(h, 2, remain.min(150)) {
+                if resp.len() >= 16 && resp[0] == rid && resp[12] == cmd && resp[13] == 0x01 && resp[14] >= 1 {
+                    value = Some(resp[15]);
+                    break;
+                }
+            }
+            if value.is_some() {
+                break;
+            }
+        }
+        if value.is_some() {
+            break;
+        }
     }
+    let mut off = pa_frame(rid, 0x07, 0x0e, 0x02, 0xe1, 0);
+    off.resize(len, 0);
+    let _ = h.write(&off);
+    value
+}
+
+fn pa(api: &HidApi, iface: &HidInterface) -> Result<RawReading, String> {
+    let h = open(api, &iface.path)?;
+    let level = pa_query(&h, iface, 0x21).ok_or_else(|| "Razer PA：电量查询无回复".to_string())?;
+    if level > 100 {
+        return Err("Razer PA：电量越界".into());
+    }
+    let charging = pa_query(&h, iface, 0x2a).map(|v| v > 0).unwrap_or(false);
+    Ok(RawReading {
+        percent: level,
+        state: if charging {
+            BatteryState::Charging
+        } else if level >= 100 {
+            BatteryState::Full
+        } else {
+            BatteryState::Discharging
+        },
+        voltage_mv: None,
+        source: "Razer PA · 21/2A".into(),
+    })
+}
+
+pub fn read(api: &HidApi, iface: &HidInterface, _timeout_ms: i32) -> Result<RawReading, String> {
+    let mut errs: Vec<String> = Vec::new();
+    if iface.feature_len >= 64 && iface.usage_page == 0xff00 {
+        match avnera(api, iface) {
+            Ok(r) => return Ok(r),
+            Err(e) => errs.push(e),
+        }
+    }
+    if iface.output_len >= 64 {
+        match pa(api, iface) {
+            Ok(r) => return Ok(r),
+            Err(e) => errs.push(e),
+        }
+        match frame02(api, iface) {
+            Ok(r) => return Ok(r),
+            Err(e) => errs.push(e),
+        }
+    }
+    Err(errs.join("；"))
 }
