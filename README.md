@@ -257,6 +257,18 @@ println!("cargo:rerun-if-changed=tauri.conf.json");
 
 安装包（NSIS）的图标另外配：`bundle.windows.nsis.installerIcon = "icons/icon.ico"`。
 
+## 自动构建与发布（GitHub Actions）
+
+每次推送到 `main`（或手动点 *Run workflow*）都会自动在 GitHub 上构建 Windows x64 版本，并把产物挂到 Releases：
+
+- 工作流：`.github/workflows/release.yml`
+- 产物：
+  - `2.4G Battery Viewer_<版本>_x64-setup.exe` —— NSIS 安装包（默认装到当前用户，无需管理员）
+  - `battery-viewer.exe` —— 免安装单文件，可直接覆盖 `%LOCALAPPDATA%\2.4G Battery Viewer\battery-viewer.exe`
+- 发布标签：普通推送生成滚动预发布 `build-<运行号>`（每次推送一个，标记为 prerelease）；推送 `v*` 标签则生成正式版
+- 缓存：Rust 目标目录与 npm 依赖都会缓存，首次约 10 分钟，之后 3~5 分钟
+- 同一分支的重复推送会取消尚未完成的旧构建（`concurrency`）
+
 ## 开发
 
 ```powershell
