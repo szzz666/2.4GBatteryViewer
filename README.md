@@ -259,15 +259,15 @@ println!("cargo:rerun-if-changed=tauri.conf.json");
 
 ## 自动构建与发布（GitHub Actions）
 
-每次推送到 `main`（或手动点 *Run workflow*）都会自动在 GitHub 上构建 Windows x64 版本，并把产物挂到 Releases：
+每次推送到 `main`（也可以到 Actions 页面手动 *Run workflow*）都会自动构建 Windows x64 版本，并把产物挂到一个新的 GitHub Release：
 
-- 工作流：`.github/workflows/release.yml`
-- 产物：
-  - `2.4G Battery Viewer_<版本>_x64-setup.exe` —— NSIS 安装包（默认装到当前用户，无需管理员）
-  - `battery-viewer.exe` —— 免安装单文件，可直接覆盖 `%LOCALAPPDATA%\2.4G Battery Viewer\battery-viewer.exe`
-- 发布标签：普通推送生成滚动预发布 `build-<运行号>`（每次推送一个，标记为 prerelease）；推送 `v*` 标签则生成正式版
-- 缓存：Rust 目标目录与 npm 依赖都会缓存，首次约 10 分钟，之后 3~5 分钟
-- 同一分支的重复推送会取消尚未完成的旧构建（`concurrency`）
+- 工作流：`.github/workflows/release.yml`（`windows-latest` + Node 22 + 稳定版 Rust，Rust 目标目录与 npm 缓存都开）
+- 发布：普通推送生成预发布 `build-<运行号>`（如 `build-4`）；推送 `v*` 标签则生成正式版（tag 就是标签名）
+- 资产（实测样例）：
+  - `2.4G.Battery.Viewer_<版本>_x64-setup.exe` —— NSIS 安装包（默认装到当前用户，无需管理员）
+  - `battery-viewer_windows_x64.exe` —— 免安装单文件，可直接覆盖 `%LOCALAPPDATA%\2.4G Battery Viewer\battery-viewer.exe`
+- 同一分支的重复推送会取消尚未完成的旧构建（`concurrency`），首次约 9~10 分钟，之后走缓存更快
+- 每次推送都会留一个 release；不需要保留的话可以在 Releases 页面删掉旧的
 
 ## 开发
 
