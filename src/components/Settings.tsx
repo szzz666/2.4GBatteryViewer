@@ -116,25 +116,26 @@ export function SettingsPanel({ settings, devices, saveState, onChange }: Props)
             if (v > 0) onChange({ refreshMs: v * 1000 });
           }}
         />
-        <div className="mt-2.5 flex items-center gap-2">
+        <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <NumberField
             value={custom}
             minValue={2}
             maxValue={3600}
             onChange={(v) => setCustom(Number.isFinite(v) ? v : 30)}
             aria-label="自定义刷新秒数"
-            className="w-24"
+            className="w-[124px] shrink-0"
           >
             <NumberField.Group>
-              <NumberField.DecrementButton>−</NumberField.DecrementButton>
-              <NumberField.Input className="w-10 text-center text-xs" />
-              <NumberField.IncrementButton>+</NumberField.IncrementButton>
+              <NumberField.DecrementButton aria-label="减少">−</NumberField.DecrementButton>
+              <NumberField.Input className="min-w-0 flex-1 text-center text-xs" />
+              <NumberField.IncrementButton aria-label="增加">+</NumberField.IncrementButton>
             </NumberField.Group>
           </NumberField>
-          <span className="text-[11px] text-muted">秒（2 秒 ~ 1 小时）</span>
+          <span className="text-[11px] text-muted">秒</span>
           <Button
             size="sm"
             variant="outline"
+            className="shrink-0"
             onPress={() => {
               if (Number.isFinite(custom) && custom >= 2) onChange({ refreshMs: custom * 1000 });
             }}
@@ -142,6 +143,7 @@ export function SettingsPanel({ settings, devices, saveState, onChange }: Props)
             应用
           </Button>
         </div>
+        <p className="mt-1.5 text-[11px] text-muted">可填 2 ~ 3600 秒；点上面的预设可一键切换</p>
       </Section>
 
       <Section
