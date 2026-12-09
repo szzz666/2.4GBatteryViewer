@@ -3,14 +3,21 @@ pub mod aula;
 pub mod beiying;
 pub mod cm;
 pub mod compxfeat;
+pub mod crociris;
+pub mod darkrim;
 pub mod evision;
 pub mod generic;
 pub mod hidpp;
+pub mod jbl;
 pub mod machenike;
 pub mod msi;
 pub mod nordic;
 pub mod nuphy;
+pub mod nzxt;
 pub mod pmo;
+pub mod race;
+pub mod rapoo;
+pub mod rog;
 pub mod razer;
 pub mod registry;
 pub mod rkmg;
@@ -97,6 +104,13 @@ pub const PROTOCOLS: &[ProtocolMeta] = &[
     ProtocolMeta { id: "compxfeat", name: "Compx 特征报告", description: "08 04 查询：Feature→09 04，或输出→08 04；DAREU 另有 Togran 0A 帧" },
     ProtocolMeta { id: "pmo", name: "PMO Hub / VIA 通道", description: "36B0 接收器 FF60:0061 上的 AA 10/30/11 会话，或 VIA 08 00 07" },
     ProtocolMeta { id: "beiying", name: "BeiYing（EWEADN / RK M3）", description: "Feature Report 3：4F 81 读电量，47 00 查在线" },
+    ProtocolMeta { id: "rog", name: "ASUS ROG", description: "报告 id + 12 + 子命令（01 键盘 / 07 鼠标）" },
+    ProtocolMeta { id: "rapoo", name: "Rapoo VT 推送", description: "FF00:0002 上的 report 07 或老固件 BB B0" },
+    ProtocolMeta { id: "race", name: "Airoha RACE", description: "RACE 0x0CD6 电量属性（Audeze / ENDORFY / Alienware / Skullcandy）" },
+    ProtocolMeta { id: "nzxt", name: "NZXT", description: "FFCA:0001 上 4E 02 81 B0 遥测" },
+    ProtocolMeta { id: "darkrim", name: "DARKRIM", description: "FE 帧 + TLV，CRC-16 校验" },
+    ProtocolMeta { id: "crociris", name: "CROCIRIS", description: "AA 12 设备状态查询，55 12 回复" },
+    ProtocolMeta { id: "jbl", name: "JBL Quantum", description: "HIDV1 GET 49/68；HIDV3 FF12 feature 000D" },
 ];
 
 pub fn meta(id: &str) -> Option<&'static ProtocolMeta> {
@@ -143,6 +157,16 @@ pub fn candidates(dev: &DeviceInfo, override_id: Option<&str>) -> Vec<&'static s
             v.push("xenta");
         }
         0x260d | 0x25a7 => v.push("compxfeat"),
+        0x0b05 => v.push("rog"),
+        0x24ae => v.push("rapoo"),
+        0x3329 | 0x3738 => v.push("race"),
+        0x1e71 => v.push("nzxt"),
+        0x3654 => v.push("darkrim"),
+        0x36f9 => {
+            v.push("crociris");
+            v.push("cm55");
+        }
+        0x0ecb => v.push("jbl"),
         0x372e => v.push("beiying"),
         0x36b0 => v.push("pmo"),
         0x05ac | 0x0c45 | 0x342d | 0x36b0 | 0x6d66 | 0x362d | 0x55d4 => v.push("sonix"),
@@ -268,6 +292,35 @@ pub fn pick_iface<'a>(dev: &'a DeviceInfo, proto: &str) -> Option<&'a HidInterfa
             .iter()
             .find(|i| i.usage_page == 0xff00 && i.usage == 1 && i.feature_len >= 64)
             .or_else(|| ifaces.iter().find(|i| i.feature_len >= 64)),
+        "rog" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff00 && i.usage == 0x0001 && i.input_len >= 12)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page >= 0xff00 && i.input_len >= 12)),
+        "rapoo" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff00 && i.usage == 0x0002)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page == 0xff00 && i.input_len >= 7)),
+        "race" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff13 && i.usage == 0x0001)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page == 0xff13)),
+        "nzxt" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xffca && i.usage == 0x0001)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page >= 0xff00 && i.output_len >= 32)),
+        "darkrim" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff02 && i.usage == 0x0002 && i.input_len >= 11)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page == 0xff02 && i.input_len >= 11)),
+        "crociris" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff0a && i.usage == 0x0001)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page == 0xff0a)),
+        "jbl" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff12)
+            .or_else(|| ifaces.iter().find(|i| i.interface_number == 5 && i.feature_len >= 2))
+            .or_else(|| ifaces.iter().find(|i| i.feature_len >= 2)),
         "evision" => ifaces
             .iter()
             .find(|i| i.usage_page == 0xff1c && i.usage == 0x0092)
@@ -285,9 +338,12 @@ pub fn read_once(
     override_iface: Option<&str>,
     timeout_ms: i32,
 ) -> Result<RawReading, String> {
-    // Compx 系要同时用 Feature 与输入两个集合，直接把整台设备交给它
+    // 这两族要同时看多个集合 / 靠集合类型判断设备类别，直接把整台设备交给它们
     if proto == "compxfeat" {
         return compxfeat::read(api, dev, timeout_ms);
+    }
+    if proto == "rog" {
+        return rog::read(api, dev, timeout_ms);
     }
     let iface = match override_iface {
         Some(p) => dev.interfaces.iter().find(|i| i.path == p),
@@ -324,6 +380,12 @@ pub fn read_once(
         "sonix" => sonix::read(api, iface, timeout_ms),
         "pmo" => pmo::read(api, iface, timeout_ms),
         "beiying" => beiying::read(api, iface, timeout_ms),
+        "rapoo" => rapoo::read(api, iface, timeout_ms),
+        "race" => race::read(api, iface, timeout_ms),
+        "nzxt" => nzxt::read(api, iface, timeout_ms),
+        "darkrim" => darkrim::read(api, iface, timeout_ms),
+        "crociris" => crociris::read(api, iface, timeout_ms),
+        "jbl" => jbl::read(api, iface, timeout_ms),
         other => Err(format!("未知协议 {other}")),
     };
     let _ = started;

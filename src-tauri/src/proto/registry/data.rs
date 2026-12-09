@@ -62,7 +62,7 @@ pub const MODELS: &[Model] = &[
     // ── 行 11-16 ──
     m!("Cooler Master", "MM712 / MM731", MOUSE, "", "2.4G 接收器或线缆；上游未列 VID:PID", &[(0x2516, 0xFFFF)]),
     m!("CROCIRIS", "X7 / X7 Ultra Max", MOUSE, "crox", "X7 Receiver 8K 36F9:AA20", &[(0x36F9, 0xAA20)]),
-    m!("XIBERIA", "K03S Wireless 7.1", HS, "xiberia", "接收器 36F9:C001", &[(0x36F9, 0xC001)]),
+    m!("XIBERIA", "K03S Wireless 7.1", HS, "cm55", "接收器 36F9:C001；55 65 电量帧（与 MCHOSE 同族）", &[(0x36F9, 0xC001)]),
     m!("Press Play", "ICARUS V2 Nearlink", PAD, "pressplay", "接收器 7768:6434；蓝牙走 Windows", &[(0x7768, 0x6434)]),
     m!("HyperX", "Cloud / Pulsefire 无线耳机与鼠标", COMBO, "hyperx", "03F0 全系", &[(0x03F0, 0xFFFF)]),
     m!("HyperX", "Cloud III / Alpha / Flight S / Stinger Core / Core Wireless", HS, "hyperx", "03F0:0C8C / 0A8E / 0AB5", &[(0x03F0, 0x0C8C), (0x03F0, 0x0A8E), (0x03F0, 0x0AB5)]),
