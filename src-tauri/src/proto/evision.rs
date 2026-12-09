@@ -16,18 +16,29 @@ pub fn read(api: &HidApi, iface: &HidInterface, timeout_ms: i32) -> Result<RawRe
 
     let h = open(api, &iface.path)?;
     drain(&h, 4);
-    let mut req = vec![0u8; iface.output_len.max(32) as usize];
-    req[0] = 0x04;
-    req[1] = lo;
-    req[2] = hi;
-    req[3] = 0x1a;
-    req[4] = 0x02;
-    h.write(&req).map_err(|e| format!("写入失败: {e}"))?;
+    // 鼠标用 0x02（Redragon/AJAZZ），键盘用 0x00 或 0x06（ATK V75X / VGN / VXE），逐个试
+    let ids = [0x02u8, 0x00, 0x06];
+    for tag in ids {
+        let mut req = vec![0u8; iface.output_len.max(32) as usize];
+        req[0] = 0x04;
+        req[1] = lo;
+        req[2] = hi;
+        req[3] = 0x1a;
+        req[4] = tag;
+        h.write(&req).map_err(|e| format!("写入失败: {e}"))?;
+        if let Some(r) = scan(&h, lo, hi, timeout_ms) {
+            return Ok(r);
+        }
+    }
+    Err("Evision 协议无有效回复（键盘/鼠标可能休眠）".into())
+}
+
+fn scan(h: &hidapi::HidDevice, lo: u8, hi: u8, timeout_ms: i32) -> Option<RawReading> {
 
     let deadline = std::time::Instant::now() + std::time::Duration::from_millis(timeout_ms.max(500) as u64);
     while std::time::Instant::now() < deadline {
         let remain = deadline.saturating_duration_since(std::time::Instant::now()).as_millis().max(1) as i32;
-        for resp in read_reports(&h, 4, remain.min(400)) {
+        for resp in read_reports(h, 4, remain.min(400)) {
             let d = match strip_rid(&resp, 0x04) {
                 Some(d) => d,
                 None => continue,
@@ -40,7 +51,7 @@ pub fn read(api: &HidApi, iface: &HidInterface, timeout_ms: i32) -> Result<RawRe
             if percent > 100 || state_byte > 2 {
                 continue;
             }
-            return Ok(RawReading {
+            return Some(RawReading {
                 percent,
                 state: if state_byte == 1 || state_byte == 2 {
                     BatteryState::Charging
@@ -54,5 +65,5 @@ pub fn read(api: &HidApi, iface: &HidInterface, timeout_ms: i32) -> Result<RawRe
             });
         }
     }
-    Err("Evision 协议无有效回复（键盘可能休眠）".into())
+    None
 }

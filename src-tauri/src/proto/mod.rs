@@ -1,29 +1,41 @@
 //! 协议引擎：把各种厂商私有/公开的 HID 电量协议统一成 Reading。
+pub mod astro;
 pub mod aula;
 pub mod beiying;
 pub mod cm;
 pub mod compxfeat;
 pub mod crociris;
 pub mod darkrim;
+pub mod dexp;
+pub mod drivercore;
+pub mod endgame;
 pub mod evision;
 pub mod generic;
 pub mod hidpp;
 pub mod jbl;
 pub mod machenike;
+pub mod mhmodern;
 pub mod msi;
 pub mod nordic;
 pub mod nuphy;
+pub mod niceboy;
 pub mod nzxt;
 pub mod pmo;
+pub mod pressplay;
 pub mod race;
 pub mod rapoo;
+pub mod vaxee;
 pub mod rog;
 pub mod razer;
 pub mod registry;
 pub mod rkmg;
 pub mod roccat;
+pub mod scyrox;
+pub mod solakaka;
 pub mod sonix;
+pub mod sprime;
 pub mod steelseries;
+pub mod turtlebeach;
 pub mod xenta;
 
 use crate::model::{BatteryState, DeviceInfo, HidInterface, Reading, ProtocolTry};
@@ -111,6 +123,18 @@ pub const PROTOCOLS: &[ProtocolMeta] = &[
     ProtocolMeta { id: "darkrim", name: "DARKRIM", description: "FE 帧 + TLV，CRC-16 校验" },
     ProtocolMeta { id: "crociris", name: "CROCIRIS", description: "AA 12 设备状态查询，55 12 回复" },
     ProtocolMeta { id: "jbl", name: "JBL Quantum", description: "HIDV1 GET 49/68；HIDV3 FF12 feature 000D" },
+    ProtocolMeta { id: "drivercore", name: "DriverCore", description: "FFFF:0000 Feature 0：SET 00 00 00 02 02 00 83 → GET" },
+    ProtocolMeta { id: "solakaka", name: "Solakaka / ELAN", description: "000A:0000 被动帧 04 LL 01 01 PP CC" },
+    ProtocolMeta { id: "sprime", name: "Sprime / Ninjutso", description: "Feature 5 + 命令 15 状态查询" },
+    ProtocolMeta { id: "niceboy", name: "Niceboy MW400", description: "Report 05 24 FA 48，电压换算 10% 档位" },
+    ProtocolMeta { id: "endgame", name: "Endgame Gear 4K", description: "FF01:0002 Feature A1：B4 读电量，0F 复位探测" },
+    ProtocolMeta { id: "scyrox", name: "Scyrox", description: "输出报告 08 读配置档，活动档电量在第 20 字节" },
+    ProtocolMeta { id: "dexp", name: "DEXP", description: "FF0F:0001 上 report 0E 20 状态帧" },
+    ProtocolMeta { id: "vaxee", name: "VAXEE / ZYGEN", description: "Feature 0E A5：0B 读电量、10 读充电" },
+    ProtocolMeta { id: "pressplay", name: "Press Play / AJAZZ NearLink", description: "FFB2:0001 report 06：ICARUS 06 05 26，AJAZZ 06 FA" },
+    ProtocolMeta { id: "turtlebeach", name: "Turtle Beach", description: "RACE 0x9942/0x9902 + CoAP GSI JSON（Stealth 700 Gen 3）" },
+    ProtocolMeta { id: "mhmodern", name: "MCHOSE 现代", description: "FF01:0001 上的输出报告 4D，命令 0x0900 读设备信息" },
+    ProtocolMeta { id: "astro", name: "ASTRO A50/A20", description: "FF32/FF31:0074 报告 02：0C 帧 / 7C 电量 / 72 UI" },
 ];
 
 pub fn meta(id: &str) -> Option<&'static ProtocolMeta> {
@@ -132,16 +156,13 @@ pub fn candidates(dev: &DeviceInfo, override_id: Option<&str>) -> Vec<&'static s
         }
     }
     match dev.vendor_id {
-        0x046d => {
-            v.push("hidpp2");
-            v.push("hidpp1");
-        }
         0x1532 => v.push("razer"),
         0x3554 | 0x373b | 0x25a7 => {
             v.push("nordic52");
             v.push("nordic54");
         }
         0x3837 => {
+            v.push("mhmodern");
             v.push("mchose");
             v.push("cm55");
             v.push("nordic52");
@@ -158,6 +179,20 @@ pub fn candidates(dev: &DeviceInfo, override_id: Option<&str>) -> Vec<&'static s
         }
         0x260d | 0x25a7 => v.push("compxfeat"),
         0x0b05 => v.push("rog"),
+        0x9886 => v.push("astro"),
+        0x046d => {
+            v.push("hidpp2");
+            v.push("hidpp1");
+        }
+        0x373e | 0x36a7 => v.push("drivercore"),
+        0x04f3 => v.push("solakaka"),
+        0x1915 => v.push("sprime"),
+        0x3367 => v.push("endgame"),
+        0x32c2 => v.push("dexp"),
+        0x3057 => v.push("vaxee"),
+        0x7768 => v.push("pressplay"),
+        0x10f5 => v.push("turtlebeach"),
+        0x395a => v.push("scyrox"),
         0x24ae => v.push("rapoo"),
         0x3329 | 0x3738 => v.push("race"),
         0x1e71 => v.push("nzxt"),
@@ -316,6 +351,54 @@ pub fn pick_iface<'a>(dev: &'a DeviceInfo, proto: &str) -> Option<&'a HidInterfa
             .iter()
             .find(|i| i.usage_page == 0xff0a && i.usage == 0x0001)
             .or_else(|| ifaces.iter().find(|i| i.usage_page == 0xff0a)),
+        "drivercore" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xffff && i.feature_len >= 65)
+            .or_else(|| ifaces.iter().find(|i| i.feature_len >= 65 && i.usage_page >= 0xff00)),
+        "solakaka" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0x000a && i.usage == 0x0000 && i.input_len >= 12)
+            .or_else(|| ifaces.iter().find(|i| i.input_len >= 12 && i.input_len <= 40)),
+        "sprime" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xffa0 && i.usage == 1 && i.feature_len >= 32)
+            .or_else(|| ifaces.iter().find(|i| i.feature_len >= 32)),
+        "niceboy" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0x0001 && i.usage == 0x0000 && i.output_len >= 33)
+            .or_else(|| ifaces.iter().find(|i| i.output_len >= 33 && i.usage_page <= 0x01)),
+        "endgame" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff01 && i.usage == 0x0002 && i.feature_len >= 64)
+            .or_else(|| ifaces.iter().find(|i| i.feature_len >= 64)),
+        "dexp" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff0f && i.usage == 0x0001)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page >= 0xff00 && i.output_len >= 16 && i.output_len <= 32)),
+        "pressplay" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xffb2 && i.usage == 0x0001)
+            .or_else(|| ifaces.iter().find(|i| i.output_len >= 64 && i.usage_page >= 0xff00)),
+        "astro" => ifaces
+            .iter()
+            .find(|i| (i.usage_page == 0xff32 || i.usage_page == 0xff31) && i.usage == 0x0074)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page >= 0xff00 && i.output_len >= 64)),
+        "mhmodern" => ifaces
+            .iter()
+            .find(|i| (i.usage_page == 0xff01 || i.usage_page == 0xff80) && i.usage == 0x0001 && i.output_len >= 64)
+            .or_else(|| ifaces.iter().find(|i| i.output_len >= 64 && i.usage_page >= 0xff00)),
+        "turtlebeach" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff13 && i.usage == 0x0001 && i.interface_number == 3)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page == 0xff13)),
+        "vaxee" => ifaces
+            .iter()
+            .find(|i| i.feature_len >= 64)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page >= 0xff00)),
+        "scyrox" => ifaces
+            .iter()
+            .find(|i| i.usage_page == 0xff00 && i.usage == 0x0002)
+            .or_else(|| ifaces.iter().find(|i| i.usage_page >= 0xff00 && i.output_len >= 64)),
         "jbl" => ifaces
             .iter()
             .find(|i| i.usage_page == 0xff12)
@@ -386,6 +469,18 @@ pub fn read_once(
         "darkrim" => darkrim::read(api, iface, timeout_ms),
         "crociris" => crociris::read(api, iface, timeout_ms),
         "jbl" => jbl::read(api, iface, timeout_ms),
+        "drivercore" => drivercore::read(api, iface, timeout_ms),
+        "solakaka" => solakaka::read(api, iface, timeout_ms),
+        "sprime" => sprime::read(api, iface, timeout_ms),
+        "niceboy" => niceboy::read(api, iface, timeout_ms),
+        "endgame" => endgame::read(api, iface, timeout_ms),
+        "scyrox" => scyrox::read(api, iface, timeout_ms),
+        "dexp" => dexp::read(api, iface, timeout_ms),
+        "vaxee" => vaxee::read(api, iface, timeout_ms),
+        "pressplay" => pressplay::read(api, iface, timeout_ms),
+        "turtlebeach" => turtlebeach::read(api, iface, timeout_ms),
+        "mhmodern" => mhmodern::read(api, iface, timeout_ms),
+        "astro" => astro::read(api, iface, timeout_ms),
         other => Err(format!("未知协议 {other}")),
     };
     let _ = started;

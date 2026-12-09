@@ -94,13 +94,13 @@ pub const MODELS: &[Model] = &[
     m!("Keychron", "BM25 / M6S / M3 mini 等其他型号", MOUSE, "keychron", "Link-KM 接收器 3434:D026 / D029；M3 线缆 3434:D033", &[]),
     m!("CHERRY", "MX 3.0S Wireless 键盘", KB, "cherry", "接收器 046A:00EA / 线缆 046A:00E3", &[(0x046A, 0x00EA), (0x046A, 0x00E3)]),
     m!("CHERRY XTRFY", "无线鼠标", MOUSE, "cherry", "1K 接收器 046A:0330", &[(0x046A, 0x0330)]),
-    m!("Arbiter Studio", "Akitsu / Akitsu 3950 / Akitsu Medium", MOUSE, "arbiter", "373E:0009 / 000A / 0038 / 0039 / 0066 / 0067", &[(0x373E, 0x0009), (0x373E, 0x000A), (0x373E, 0x0038), (0x373E, 0x0039), (0x373E, 0x0066), (0x373E, 0x0067)]),
+    m!("Arbiter Studio", "Akitsu / Akitsu 3950 / Akitsu Medium", MOUSE, "drivercore", "373E:0009 / 000A / 0038 / 0039 / 0066 / 0067", &[(0x373E, 0x0009), (0x373E, 0x000A), (0x373E, 0x0038), (0x373E, 0x0039), (0x373E, 0x0066), (0x373E, 0x0067)]),
     // ── 行 36-40 ──
     m!("Endgame Gear", "OP1w 4K / XM2w 4K / XM2we", MOUSE, "endgame", "4K 接收器；XM2we 接收器 3367:1961", &[(0x3367, 0x1961)]),
-    m!("ATK / VGN / Feker / Wobkey", "V75X / S99 / V98 Pro / N75 Pro / VXE75 / V87 / Alice80 / Rainy 75", KB, "evisionkb", "2.4G 接收器 320F:5088 / 线缆 320F:5055", &[(0x320F, 0x5088), (0x320F, 0x5055)]),
+    m!("ATK / VGN / Feker / Wobkey", "V75X / S99 / V98 Pro / N75 Pro / VXE75 / V87 / Alice80 / Rainy 75", KB, "evision", "2.4G 接收器 320F:5088 / 线缆 320F:5055", &[(0x320F, 0x5088), (0x320F, 0x5055)]),
     m!("ATK", "Z87 键盘", KB, "sonix", "2.4G 接收器 373B:1012", &[(0x373B, 0x1012)]),
     m!("ATK", "V100 键盘", KB, "sonix", "2.4G 接收器 373B:305F", &[(0x373B, 0x305F)]),
-    m!("Redragon", "K1NG M999（Evision 控制器）", KB, "evisionkb", "2.4G 接收器 320F:226F", &[(0x320F, 0x226F)]),
+    m!("Redragon", "K1NG M999（Evision 控制器）", KB, "evision", "2.4G 接收器 320F:226F", &[(0x320F, 0x226F)]),
     // ── 行 41-52 ──
     m!("Audeze", "Maxwell / Maxwell 2 / Maxwell Xbox", HS, "audeze", "3329:4B18 / 4B19 / 4B1A / 4B1E / 4B29", &[(0x3329, 0x4B18), (0x3329, 0x4B19), (0x3329, 0x4B1A), (0x3329, 0x4B1E), (0x3329, 0x4B29)]),
     m!("ENDORFY", "Viro Wireless", HS, "endorfy", "2.4G 接收器 3738:0072", &[(0x3738, 0x0072)]),
@@ -108,7 +108,7 @@ pub const MODELS: &[Model] = &[
     m!("AKG", "N9 Hybrid", HS, "jbl", "USB 接收器 0ECB:20D9", &[(0x0ECB, 0x20D9)]),
     m!("NZXT", "Lift Elite Wireless", MOUSE, "nzxt", "接收器 1E71:2101 / 线缆 1E71:2129", &[(0x1E71, 0x2101), (0x1E71, 0x2129)]),
     m!("Poly / Plantronics", "Voyager 8200 UC（BT600 适配器）", HS, "gn", "047F:02EE / 047F:02F7", &[(0x047F, 0x02EE), (0x047F, 0x02F7)]),
-    m!("WLMouse", "YING / Beast X 8K / Mini / Pro / MAX / V2 / G / Sword X", MOUSE, "wlmouse", "36A7:A856 / A860 / A861 / A868 / A869 / A874 / A882", &[(0x36A7, 0xA856), (0x36A7, 0xA860), (0x36A7, 0xA861), (0x36A7, 0xA868), (0x36A7, 0xA869), (0x36A7, 0xA874), (0x36A7, 0xA882)]),
+    m!("WLMouse", "YING / Beast X 8K / Mini / Pro / MAX / V2 / G / Sword X", MOUSE, "drivercore", "36A7:A856 / A860 / A861 / A868 / A869 / A874 / A882", &[(0x36A7, 0xA856), (0x36A7, 0xA860), (0x36A7, 0xA861), (0x36A7, 0xA868), (0x36A7, 0xA869), (0x36A7, 0xA874), (0x36A7, 0xA882)]),
     m!("VAXEE", "ZYGEN NP-01 / NP-01S V2 Wireless", MOUSE, "vaxee", "4K 接收器 3057:1002 / 8K 接收器 3057:2002 / 线缆 3057:1011", &[(0x3057, 0x1002), (0x3057, 0x2002), (0x3057, 0x1011)]),
     m!("Finalmouse", "UltralightX / Starlight X", MOUSE, "finalmouse", "361D:0100 / 0300 / 0301", &[(0x361D, 0x0100), (0x361D, 0x0300), (0x361D, 0x0301)]),
     m!("Scyrox", "V12M", MOUSE, "scyrox", "2.4G 接收器 395A:0006", &[(0x395A, 0x0006)]),
@@ -172,6 +172,7 @@ pub const MODELS: &[Model] = &[
     m!("ASUS ROG", "Strix Scope II 96 / Azoth / Falchion / Keris / Harpe / Gladius / Chakram / Spatha / Pugio / Pelta / Omni Receiver", COMBO, "rog", "0B05 全系；ROG HID 电量查询", &[(0x0B05, 0xFFFF)]),
     m!("ASUS ROG", "Cetra Open Wireless 耳机", BUDS, "rog", "SpeedNova 接收器 0B05:1CAC（左/右/仓）", &[(0x0B05, 0x1CAC)]),
     m!("Machenike", "L7 Arctic / L7 Mix", MOUSE, "machenike", "接收器 248A:FF4C / 线缆 248A:FF4E", &[(0x248A, 0xFF4C), (0x248A, 0xFF4E)]),
+    m!("MCHOSE", "K7 V2 Ultra+ / A7 V2 Ultra+（现代协议）", MOUSE, "mhmodern", "接收器 3837:1014 / 线缆 4028，另有 1018 / 1016 / 102C / 102D", &[(0x3837, 0x1014), (0x3837, 0x4028), (0x3837, 0x1018), (0x3837, 0x1016), (0x3837, 0x102C), (0x3837, 0x102D)]),
     m!("MCHOSE", "L7 / L7 Pro / L7 Ultra / M7 / A7 / K7 鼠标", MOUSE, "mchose", "3837:100C / 1001 / 100B / 1014 / 4028 / 4016 / 4245 / 418C / 1018 / 1016 / 102C / 102D", &[(0x3837, 0x100C), (0x3837, 0x1001), (0x3837, 0x100B), (0x3837, 0x1014), (0x3837, 0x4028), (0x3837, 0x4016), (0x3837, 0x4245), (0x3837, 0x418C), (0x3837, 0x1018), (0x3837, 0x1016), (0x3837, 0x102C), (0x3837, 0x102D)]),
     m!("MSI", "VERSA 300 ELITE WIRELESS / CLUTCH GM31 / GM41", MOUSE, "msi", "0DB0:9E22 / 0D3C / 0D3B / 0D4C / 0D4B", &[(0x0DB0, 0x9E22), (0x0DB0, 0x0D3C), (0x0DB0, 0x0D3B), (0x0DB0, 0x0D4C), (0x0DB0, 0x0D4B)]),
     // ── 行 76-83 MCHOSE ──
