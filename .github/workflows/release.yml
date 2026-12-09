@@ -62,7 +62,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tauriScript: npm run tauri build
+          tauriScript: npm run tauri
           tagName: ${{ steps.meta.outputs.tag }}
           releaseName: ${{ steps.meta.outputs.name }}
           releaseBody: |-
@@ -78,13 +78,6 @@ jobs:
           releaseDraft: false
           prerelease: ${{ steps.meta.outputs.prerelease }}
           args: ''
+          uploadPlainBinary: 'true'
+          uploadUpdaterJson: 'false'
 
-      # bundle 里只有安装包；再把裸 exe 也挂到同一个 release
-      - name: Upload portable exe
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.meta.outputs.tag }}
-          name: ${{ steps.meta.outputs.name }}
-          prerelease: ${{ steps.meta.outputs.prerelease }}
-          files: src-tauri/target/release/battery-viewer.exe
-          fail_on_unmatched_files: true
