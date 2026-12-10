@@ -73,10 +73,14 @@ function Toggle({
   label: string;
 }) {
   return (
+    // Switch.Content 是 RAC 的 SwitchButton（真正可点击的 label）；少了它，
+    // 点是能看见但点不动的，所有开关都会"点击无反应"。
     <Switch isSelected={checked} onChange={onChange} aria-label={label} size="sm">
-      <Switch.Control>
-        <Switch.Thumb />
-      </Switch.Control>
+      <Switch.Content>
+        <Switch.Control>
+          <Switch.Thumb />
+        </Switch.Control>
+      </Switch.Content>
     </Switch>
   );
 }
