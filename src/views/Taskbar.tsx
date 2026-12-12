@@ -1,10 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { BoltIcon } from "@heroicons/react/24/outline";
 import { api, onSnapshot } from "../api";
-import { deviceIcon } from "../icons";
 import type { AppSettings, DeviceSnapshot, SnapshotEvent } from "../types";
-import { levelColor, resolveDark } from "../theme";
-import { BatteryGlyph } from "../components/BatteryGlyph";
+import { levelColorFor, resolveDark } from "../theme";
+import { DeviceChip } from "../components/DeviceChip";
+import { chipTokens, normalizeStyle } from "./displayStyle";
 
 interface Props {
   snapshot: SnapshotEvent | null;
@@ -126,6 +125,9 @@ export function Taskbar({ snapshot: outer, settings }: Props) {
     (snapshot?.devices ?? []).every((d) => d.hidden);
 
   const light = sysLight ?? !resolveDark(settings.theme);
+  const style = normalizeStyle(settings.taskbarStyle);
+  const tokens = chipTokens(style, light);
+  const boltColor = light ? "#d97706" : "#fbbf24";
 
   // 内容宽度变化后通知后端调整窗口宽度：多测几次，直到设备都渲染出来
   useLayoutEffect(() => {
@@ -175,16 +177,17 @@ export function Taskbar({ snapshot: outer, settings }: Props) {
     settings.taskbarWidth,
     settings.taskbarSize,
     light,
+    style,
   ]);
 
   const size = settings.taskbarSize ?? "normal";
   const scale = size === "small" ? 0.9 : size === "large" ? 1.14 : 1;
 
   // 配色跟着任务栏（系统主题）走，而不是应用自己的深浅色
-  const fg = light ? "#1b2430" : "#eef2f8";
-  const chipBg = light ? "rgba(0,0,0,0.055)" : "rgba(255,255,255,0.075)";
-  const chipBorder = light ? "rgba(0,0,0,0.07)" : "rgba(255,255,255,0.085)";
-  const muted = light ? "rgba(27,36,48,0.6)" : "rgba(238,242,248,0.62)";
+  const fg = tokens.fg;
+  const muted = tokens.muted;
+  const chipBg = tokens.chipBg;
+  const chipBorder = tokens.chipBorder;
 
   return (
     <div
@@ -219,14 +222,15 @@ export function Taskbar({ snapshot: outer, settings }: Props) {
       {devices.length === 0 && (
         <span
           style={{
-            height: 20 * scale,
+            height: 22 * scale,
             display: "inline-flex",
             alignItems: "center",
-            padding: `0 ${8 * scale}px`,
-            borderRadius: 999,
+            padding: `0 ${tokens.chipPadR * scale}px 0 ${tokens.chipPadL * scale}px`,
+            borderRadius: tokens.chipRadius,
             background: chipBg,
             border: `1px solid ${chipBorder}`,
             color: muted,
+            textShadow: tokens.textShadow,
             fontSize: 11.5 * scale,
             flex: "none",
           }}
@@ -234,62 +238,19 @@ export function Taskbar({ snapshot: outer, settings }: Props) {
           {allHidden ? "设备已隐藏" : "等待电量…"}
         </span>
       )}
-      {devices.map((snap) => {
-        const p = snap.reading?.percent ?? null;
-        const color = levelColor(p);
-        return (
-          <span
-            key={snap.device.key}
-            style={{
-              height: 20 * scale,
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 4 * scale,
-              padding: `0 ${8 * scale}px 0 ${6 * scale}px`,
-              borderRadius: 999,
-              background: chipBg,
-              border: `1px solid ${chipBorder}`,
-              flex: "none",
-            }}
-          >
-            <span
-              style={{
-                width: 14 * scale,
-                height: 14 * scale,
-                display: "grid",
-                placeItems: "center",
-                color: muted,
-                flex: "none",
-              }}
-            >
-              {deviceIcon(snap.device.kind, "size-full")}
-            </span>
-            <span
-              style={{
-                maxWidth: 84 * scale,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                fontSize: 11.5 * scale,
-                color: muted,
-              }}
-            >
-              {shortName(snap.device.name)}
-            </span>
-            <BatteryGlyph percent={p} color={color} scale={scale} />
-            <span style={{ fontWeight: 700, color, fontSize: 12 * scale, lineHeight: 1 }}>
-              {p == null ? "—" : p}
-              {p == null ? "" : (
-                <small style={{ fontSize: 9 * scale, fontWeight: 600, opacity: 0.8, marginLeft: 0.5 }}>
-                  %
-                </small>
-              )}
-            </span>
-            {snap.reading?.state === "charging" && (
-              <BoltIcon style={{ width: 10 * scale, color: "#fbbf24", flex: "none" }} />
-            )}
-          </span>
-        );
-      })}
+      {devices.map((snap) => (
+        <DeviceChip
+          key={snap.device.key}
+          tokens={tokens}
+          kind={snap.device.kind}
+          name={shortName(snap.device.name)}
+          percent={snap.reading?.percent ?? null}
+          color={levelColorFor(snap.reading?.percent ?? null, light)}
+          scale={scale}
+          boltColor={boltColor}
+          charging={snap.reading?.state === "charging"}
+        />
+      ))}
     </div>
   );
 }

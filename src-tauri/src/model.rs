@@ -111,6 +111,8 @@ pub struct AppSettings {
     pub taskbar_devices: Vec<String>,
     /// 任务栏字号档位: "small" | "normal" | "large"
     pub taskbar_size: String,
+    /// 任务栏药丸样式: 1=胶囊 2=纯文字 3=实心卡片 4=极简
+    pub taskbar_style: u8,
 
     // ---------- 悬浮框 ----------
     /// 悬浮框整体缩放倍数（0.8 ~ 1.8）
@@ -119,6 +121,8 @@ pub struct AppSettings {
     pub float_opacity: f64,
     /// 悬浮框显示的设备 key（空 = 全部）
     pub float_devices: Vec<String>,
+    /// 悬浮框样式: 1=胶囊 2=纯文字 3=实心卡片 4=极简
+    pub float_style: u8,
 
     // ---------- 主面板窗口几何 ----------
     /// 上次的位置 / 大小（物理像素；坐标 -1 表示还没记录）
@@ -146,9 +150,11 @@ impl Default for AppSettings {
             taskbar_width: 240,
             taskbar_devices: Vec::new(),
             taskbar_size: "normal".into(),
+            taskbar_style: 1,
             float_zoom: 1.0,
             float_opacity: 0.72,
             float_devices: Vec::new(),
+            float_style: 1,
             panel_x: -1,
             panel_y: -1,
             panel_w: 460,

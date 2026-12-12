@@ -2,16 +2,15 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   ArrowsPointingOutIcon,
-  BoltIcon,
   LockClosedIcon,
   LockOpenIcon,
   XMarkIcon,
 } from "@heroicons/react/24/outline";
-import { deviceIcon } from "../icons";
 import { api } from "../api";
 import type { AppSettings, SnapshotEvent } from "../types";
 import { levelColorFor, resolveDark } from "../theme";
-import { BatteryGlyph } from "../components/BatteryGlyph";
+import { DeviceChip } from "../components/DeviceChip";
+import { chipTokens, floatContainer, normalizeStyle } from "./displayStyle";
 import { pickDevices, shortName } from "./Taskbar";
 
 interface Props {
@@ -31,6 +30,9 @@ export function Float({ snapshot, settings, onPatch, onOpenPanel }: Props) {
   const opacity = Math.min(1, Math.max(0.15, settings.floatOpacity ?? 0.72));
   // 悬浮框是独立窗口：跟随应用主题（auto = 跟随系统），深浅两套配色分开调
   const dark = resolveDark(settings.theme);
+  const style = normalizeStyle(settings.floatStyle);
+  const tokens = chipTokens(style, !dark);
+  const container = floatContainer(style, !dark, opacity);
   const devices = pickDevices(snapshot?.devices ?? [], settings.floatDevices ?? []);
   const allHidden =
     (snapshot?.devices ?? []).length > 0 && (snapshot?.devices ?? []).every((d) => d.hidden);
@@ -57,7 +59,7 @@ export function Float({ snapshot, settings, onPatch, onOpenPanel }: Props) {
       }
     }, 160);
     return () => window.clearTimeout(id);
-  }, [devices.map((d) => d.device.key + ":" + (d.reading?.percent ?? "-")).join(","), zoom, locked, dark]);
+  }, [devices.map((d) => d.device.key + ":" + (d.reading?.percent ?? "-")).join(","), zoom, locked, dark, style]);
 
   useEffect(() => {
     let un: (() => void) | undefined;
@@ -116,11 +118,11 @@ export function Float({ snapshot, settings, onPatch, onOpenPanel }: Props) {
     onPatch({ floatVisible: false });
   };
 
-  // ---- 深 / 浅两套配色 ----
-  const fg = dark ? "#eef2f8" : "#131722";
-  const muted = dark ? "rgba(238,242,248,0.62)" : "rgba(19,23,34,0.6)";
-  const chipBg = dark ? "rgba(255,255,255,0.07)" : "rgba(15,23,42,0.05)";
-  const chipBorder = dark ? "rgba(255,255,255,0.09)" : "rgba(15,23,42,0.08)";
+  // ---- 深 / 浅两套配色（容器 + 胶囊分别取） ----
+  const fg = tokens.fg;
+  const muted = tokens.muted;
+  const chipBg = tokens.chipBg;
+  const chipBorder = tokens.chipBorder;
   const boltColor = dark ? "#fbbf24" : "#d97706";
   const gripColor = dark ? "rgba(255,255,255,0.22)" : "rgba(15,23,42,0.2)";
 
@@ -154,14 +156,10 @@ export function Float({ snapshot, settings, onPatch, onOpenPanel }: Props) {
         gap: 6 * zoom,
         padding: `${5 * zoom}px ${7 * zoom}px`,
         borderRadius: 14,
-        background: dark
-          ? `rgba(22, 25, 32, ${opacity})`
-          : `rgba(255, 255, 255, ${opacity})`,
-        border: `1px solid ${dark ? "rgba(255,255,255,0.10)" : "rgba(15,23,42,0.10)"}`,
-        boxShadow: dark
-          ? "0 8px 24px rgba(0,0,0,0.35)"
-          : "0 8px 24px rgba(15,23,42,0.14)",
-        backdropFilter: "blur(16px) saturate(1.3)",
+        background: container.bg,
+        border: `1px solid ${container.border}`,
+        boxShadow: container.shadow,
+        backdropFilter: container.blur,
         color: fg,
         fontSize: 12 * zoom,
         whiteSpace: "nowrap",
@@ -189,11 +187,12 @@ export function Float({ snapshot, settings, onPatch, onOpenPanel }: Props) {
             height: 22 * zoom,
             display: "inline-flex",
             alignItems: "center",
-            padding: `0 ${9 * zoom}px`,
-            borderRadius: 999,
+            padding: `0 ${tokens.chipPadR * zoom}px 0 ${tokens.chipPadL * zoom}px`,
+            borderRadius: tokens.chipRadius,
             background: chipBg,
             border: `1px solid ${chipBorder}`,
             color: muted,
+            textShadow: tokens.textShadow,
             fontSize: 11.5 * zoom,
             flex: "none",
           }}
@@ -202,62 +201,19 @@ export function Float({ snapshot, settings, onPatch, onOpenPanel }: Props) {
         </span>
       )}
 
-      {devices.map((snap) => {
-        const p = snap.reading?.percent ?? null;
-        const color = levelColorFor(p, !dark);
-        return (
-          <span
-            key={snap.device.key}
-            style={{
-              height: 22 * zoom,
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 4 * zoom,
-              padding: `0 ${9 * zoom}px 0 ${7 * zoom}px`,
-              borderRadius: 999,
-              background: chipBg,
-              border: `1px solid ${chipBorder}`,
-              flex: "none",
-            }}
-          >
-            <span
-              style={{
-                width: 14 * zoom,
-                height: 14 * zoom,
-                display: "grid",
-                placeItems: "center",
-                color: muted,
-                flex: "none",
-              }}
-            >
-              {deviceIcon(snap.device.kind, "size-full")}
-            </span>
-            <span
-              style={{
-                maxWidth: 150 * zoom,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                fontSize: 12 * zoom,
-                color: muted,
-              }}
-            >
-              {shortName(snap.device.name)}
-            </span>
-            <BatteryGlyph percent={p} color={color} scale={zoom} />
-            <span style={{ fontWeight: 700, color, fontSize: 13 * zoom, lineHeight: 1 }}>
-              {p == null ? "—" : p}
-              {p == null ? "" : (
-                <small style={{ fontSize: 9 * zoom, fontWeight: 600, opacity: 0.8, marginLeft: 0.5 }}>
-                  %
-                </small>
-              )}
-            </span>
-            {snap.reading?.state === "charging" && (
-              <BoltIcon style={{ width: 10 * zoom, color: boltColor, flex: "none" }} />
-            )}
-          </span>
-        );
-      })}
+      {devices.map((snap) => (
+        <DeviceChip
+          key={snap.device.key}
+          tokens={tokens}
+          kind={snap.device.kind}
+          name={shortName(snap.device.name)}
+          percent={snap.reading?.percent ?? null}
+          color={levelColorFor(snap.reading?.percent ?? null, !dark)}
+          scale={zoom}
+          boltColor={boltColor}
+          charging={snap.reading?.state === "charging"}
+        />
+      ))}
 
       {/* 刻意不用 Tooltip：气泡会盖住按钮、吞掉点击 */}
       <div style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: 2 * zoom, flex: "none" }}>

@@ -39,6 +39,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   taskbarWidth: 240,
   taskbarDevices: [],
   taskbarSize: "normal",
+  taskbarStyle: 1,
   panelX: -1,
   panelY: -1,
   panelW: 460,
@@ -46,6 +47,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   floatZoom: 1,
   floatOpacity: 0.72,
   floatDevices: [],
+  floatStyle: 1,
 };
 
 export default function App() {

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Button, Card, NumberField, Separator, Slider, Spinner, Switch } from "@heroui/react";
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
 import type { AppSettings, DeviceSnapshot } from "../types";
+import { STYLE_OPTIONS } from "../views/displayStyle";
 import { DevicePicker } from "./DevicePicker";
 import type { SaveState } from "../App";
 
@@ -176,6 +177,15 @@ export function SettingsPanel({ settings, devices, saveState, onChange }: Props)
               />
             </div>
             <Separator className="my-2.5" />
+            <span className="text-xs text-foreground">样式</span>
+            <div className="mt-1.5">
+              <Segmented
+                value={settings.taskbarStyle ?? 1}
+                options={STYLE_OPTIONS.map((o) => ({ label: o.label, value: o.value }))}
+                onChange={(v) => onChange({ taskbarStyle: Number(v) })}
+              />
+            </div>
+            <Separator className="my-2.5" />
             <span className="text-xs text-foreground">显示的设备</span>
             <DevicePicker
               devices={devices}
@@ -217,6 +227,15 @@ export function SettingsPanel({ settings, devices, saveState, onChange }: Props)
               value={Math.round((settings.floatOpacity ?? 0.72) * 100)}
               onChange={(v) => onChange({ floatOpacity: v / 100 })}
             />
+            <Separator className="my-2.5" />
+            <span className="text-xs text-foreground">样式</span>
+            <div className="mt-1.5">
+              <Segmented
+                value={settings.floatStyle ?? 1}
+                options={STYLE_OPTIONS.map((o) => ({ label: o.label, value: o.value }))}
+                onChange={(v) => onChange({ floatStyle: Number(v) })}
+              />
+            </div>
             <Separator className="my-2.5" />
             <span className="text-xs text-foreground">显示的设备</span>
             <DevicePicker

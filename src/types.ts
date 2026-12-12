@@ -72,6 +72,8 @@ export interface AppSettings {
   taskbarWidth: number;
   taskbarDevices: string[];
   taskbarSize: string;
+  /** 任务栏药丸样式：1=胶囊 2=纯文字 3=实心卡片 4=极简 */
+  taskbarStyle: number;
   /** 主面板窗口几何（物理像素；panelX/Y = -1 表示未记录） */
   panelX: number;
   panelY: number;
@@ -81,6 +83,8 @@ export interface AppSettings {
   floatZoom: number;
   floatOpacity: number;
   floatDevices: string[];
+  /** 悬浮框样式：1=胶囊 2=纯文字 3=实心卡片 4=极简 */
+  floatStyle: number;
 }
 
 export interface ProtocolMeta {
