@@ -26,3 +26,15 @@ export function levelTone(percent: number | null): "danger" | "warning" | "accen
   if (percent <= 65) return "accent";
   return "success";
 }
+
+/**
+ * 悬浮框这类"半透明底 + 自己一层背景"的界面用的语义色：
+ * 浅色底上要用更深的色，否则黄/绿在白底上看不清。
+ */
+export function levelColorFor(percent: number | null, light: boolean): string {
+  if (percent == null) return light ? "#6b7280" : "#9ca3af";
+  if (percent <= 15) return light ? "#dc2626" : "#f87171";
+  if (percent <= 35) return light ? "#d97706" : "#fbbf24";
+  if (percent <= 65) return light ? "#2563eb" : "#4f9cf9";
+  return light ? "#059669" : "#34d399";
+}
