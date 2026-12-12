@@ -236,7 +236,7 @@ battery-viewer.exe --silent    # 只驻留托盘（开机自启用）
 图标不是 Tauri 默认的那张了，改成和界面同一套视觉：**渐变圆角方块 + 白色闪电**（就是面板左上角那个徽标）。
 
 ```
-src-tauri/app-icon.png     ← 1024×1024 源图（圆角方块 #4f9cf9→#7c5cff + 闪电图形）
+src-tauri/app-icon.png     ← 1024×1024 源图（白底圆角方块 + 蓝紫电池与闪电）
 src-tauri/icons/           ← 由 tauri icon 生成：32/128/256 png、icon.ico、icon.icns、StoreLogo…
 ```
 
