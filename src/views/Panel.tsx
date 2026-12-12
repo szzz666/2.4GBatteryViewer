@@ -14,7 +14,7 @@ import {
 import type { AppSettings, SnapshotEvent } from "../types";
 import { BatteryCard } from "../components/BatteryCard";
 import { SettingsPanel } from "../components/Settings";
-import { Bolt } from "../icons";
+import appIcon from "../assets/app-icon.png";
 import type { SaveState } from "../App";
 
 interface Props {
@@ -91,9 +91,13 @@ export function Panel({
       {/* 顶栏 */}
       <div className="flex flex-none items-center justify-between gap-3 border-b border-border/60 px-4 pb-3 pt-3.5">
         <div className="flex flex-none items-center gap-2.5">
-          <span className="grid size-9 flex-none place-items-center rounded-[10px] bg-gradient-to-br from-accent to-[#7c5cff] text-white">
-            <Bolt className="size-4" />
-          </span>
+          {/* 顶栏 logo 直接用程序图标，和窗口/托盘图标保持一致 */}
+          <img
+            src={appIcon}
+            alt=""
+            aria-hidden="true"
+            className="size-9 flex-none rounded-[10px] shadow-sm"
+          />
           <div>
             <div className="whitespace-nowrap text-[15px] font-semibold leading-tight text-foreground">
               2.4G 外设电量
