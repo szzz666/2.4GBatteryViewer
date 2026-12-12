@@ -33,6 +33,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   theme: "auto",
   overrides: {},
   hidden: [],
+  aliases: {},
   warnPercent: 15,
   taskbarEnabled: false,
   taskbarWidth: 240,

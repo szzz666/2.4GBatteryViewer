@@ -97,6 +97,8 @@ pub struct AppSettings {
     pub overrides: BTreeMap<String, String>,
     /// 隐藏的设备 key
     pub hidden: Vec<String>,
+    /// 用户自定义的设备名: deviceKey -> 名称（空字符串/缺失 = 用系统识别到的名字）
+    pub aliases: BTreeMap<String, String>,
     /// 低电量告警阈值
     pub warn_percent: u8,
 
@@ -138,6 +140,7 @@ impl Default for AppSettings {
             theme: "auto".into(),
             overrides: BTreeMap::new(),
             hidden: Vec::new(),
+            aliases: BTreeMap::new(),
             warn_percent: 15,
             taskbar_enabled: false,
             taskbar_width: 240,

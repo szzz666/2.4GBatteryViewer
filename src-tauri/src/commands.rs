@@ -180,21 +180,29 @@ pub fn resize_taskbar(app: AppHandle, width: f64) -> Result<(), String> {
 
 #[tauri::command]
 pub fn list_devices(app: AppHandle) -> Vec<DeviceInfo> {
-    engine_of(&app)
-        .shared
-        .devices
-        .read()
-        .iter()
-        .map(|s| s.device.clone())
-        .collect()
+    let e = engine_of(&app);
+    let settings = e.shared.settings.read().clone();
+    let mut list: Vec<DeviceInfo> = {
+        let guard = e.shared.devices.read();
+        guard.iter().map(|s| s.device.clone()).collect()
+    };
+    for d in list.iter_mut() {
+        crate::engine::apply_alias(&settings, d);
+    }
+    list
 }
 
 /// 调试：重新枚举全系统 HID（包含无关设备）
 #[tauri::command]
-pub async fn enumerate_all() -> Vec<DeviceInfo> {
-    tauri::async_runtime::spawn_blocking(scan::scan_all_full)
+pub async fn enumerate_all(app: AppHandle) -> Vec<DeviceInfo> {
+    let settings = engine_of(&app).shared.settings.read().clone();
+    let mut list = tauri::async_runtime::spawn_blocking(scan::scan_all_full)
         .await
-        .unwrap_or_default()
+        .unwrap_or_default();
+    for d in list.iter_mut() {
+        crate::engine::apply_alias(&settings, d);
+    }
+    list
 }
 
 #[tauri::command]

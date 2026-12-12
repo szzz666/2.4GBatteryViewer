@@ -281,12 +281,23 @@ impl Engine {
         // 隐藏状态在广播时按当前设置重新计算，前端拿到的永远是最新的
         for d in devices.iter_mut() {
             d.hidden = settings.hidden.contains(&d.device.key);
+            apply_alias(&settings, &mut d.device);
         }
         SnapshotEvent {
             devices,
             scanning,
             refreshed_at: proto::now_ms(),
             refresh_ms: settings.refresh_ms,
+        }
+    }
+}
+
+/// 把用户起的名字套到设备上（空别名 = 保持系统识别到的原名）
+pub fn apply_alias(settings: &AppSettings, device: &mut crate::model::DeviceInfo) {
+    if let Some(name) = settings.aliases.get(&device.key) {
+        let name = name.trim();
+        if !name.is_empty() {
+            device.name = name.to_string();
         }
     }
 }

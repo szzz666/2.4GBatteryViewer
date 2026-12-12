@@ -64,6 +64,8 @@ export interface AppSettings {
   theme: string;
   overrides: Record<string, string>;
   hidden: string[];
+  /** 用户自定义的设备名：deviceKey -> 名称（空/缺失 = 用系统识别到的名字） */
+  aliases: Record<string, string>;
   warnPercent: number;
   // 任务栏
   taskbarEnabled: boolean;

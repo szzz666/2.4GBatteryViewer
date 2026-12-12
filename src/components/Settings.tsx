@@ -86,6 +86,13 @@ function Toggle({
 }
 
 export function SettingsPanel({ settings, devices, saveState, onChange }: Props) {
+  /** 重命名设备：空字符串 = 删掉别名，恢复系统识别到的原名 */
+  const rename = (key: string, name: string) => {
+    const next = { ...settings.aliases };
+    if (name) next[key] = name;
+    else delete next[key];
+    onChange({ aliases: next });
+  };
   const [custom, setCustom] = useState(Math.round(settings.refreshMs / 1000));
   useEffect(() => {
     setCustom(Math.round(settings.refreshMs / 1000));
@@ -181,6 +188,8 @@ export function SettingsPanel({ settings, devices, saveState, onChange }: Props)
               devices={devices}
               selected={settings.taskbarDevices}
               onChange={(keys) => onChange({ taskbarDevices: keys })}
+              aliases={settings.aliases}
+              onRename={rename}
             />
           </>
         )}
@@ -223,6 +232,8 @@ export function SettingsPanel({ settings, devices, saveState, onChange }: Props)
               devices={devices}
               selected={settings.floatDevices}
               onChange={(keys) => onChange({ floatDevices: keys })}
+              aliases={settings.aliases}
+              onRename={rename}
             />
           </>
         )}
@@ -262,6 +273,8 @@ export function SettingsPanel({ settings, devices, saveState, onChange }: Props)
           selected={settings.hidden}
           onChange={(keys) => onChange({ hidden: keys })}
           invert
+          aliases={settings.aliases}
+          onRename={rename}
         />
       </Section>
 

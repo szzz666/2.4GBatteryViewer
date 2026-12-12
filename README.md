@@ -257,6 +257,14 @@ println!("cargo:rerun-if-changed=tauri.conf.json");
 
 安装包（NSIS）的图标另外配：`bundle.windows.nsis.installerIcon = "icons/icon.ico"`。
 
+## 设备重命名
+
+设置 → 任意设备列表（任务栏 / 悬浮框 / 不显示的设备）行尾有铅笔按钮，点开后直接改名：
+
+- 回车或点 ✓ 保存，Esc 或 ✗ 取消；清空内容再保存 = 恢复系统识别到的原名
+- 名字存在 `%APPDATA%\2.4GBatteryViewer\settings.json` 的 `aliases` 字段里（deviceKey → 名称）
+- 面板、任务栏、悬浮框、调试台、低电量提醒里的设备名都会跟着变
+
 ## 自动构建与发布（GitHub Actions）
 
 每次推送到 `main`（也可以到 Actions 页面手动 *Run workflow*）都会自动构建 Windows x64 版本，并把产物挂到一个新的 GitHub Release：
