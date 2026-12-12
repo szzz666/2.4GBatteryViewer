@@ -297,6 +297,48 @@ extern "system" {
     pub fn DispatchMessageW(msg: *const MSG) -> isize;
 }
 
+/// 注册表：读"系统是否使用浅色主题"（决定任务栏是深色还是浅色）
+#[link(name = "advapi32")]
+extern "system" {
+    pub fn RegOpenKeyExW(hKey: isize, lpSubKey: *const u16, ulOptions: u32, samDesired: u32, phkResult: *mut isize) -> i32;
+    pub fn RegQueryValueExW(hKey: isize, lpValueName: *const u16, lpReserved: *mut u32, lpType: *mut u32, lpData: *mut u8, lpcbData: *mut u32) -> i32;
+    pub fn RegCloseKey(hKey: isize) -> i32;
+}
+
+pub const HKEY_CURRENT_USER: isize = 0x8000_0001;
+pub const KEY_QUERY_VALUE: u32 = 0x0001;
+pub const REG_DWORD: u32 = 4;
+
+/// 任务栏跟随"系统主题"（SystemUsesLightTheme），和应用的深浅色设置无关。
+/// 读不到时返回 None，前端按深色兜底。
+pub fn system_uses_light_theme() -> Option<bool> {
+    unsafe {
+        let sub = wide("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize");
+        let mut h: isize = 0;
+        if RegOpenKeyExW(HKEY_CURRENT_USER, sub.as_ptr(), 0, KEY_QUERY_VALUE, &mut h) != 0 {
+            return None;
+        }
+        let name = wide("SystemUsesLightTheme");
+        let mut ty: u32 = 0;
+        let mut data: u32 = 0;
+        let mut cb: u32 = 4;
+        let rc = RegQueryValueExW(
+            h,
+            name.as_ptr(),
+            std::ptr::null_mut(),
+            &mut ty,
+            &mut data as *mut u32 as *mut u8,
+            &mut cb,
+        );
+        RegCloseKey(h);
+        if rc == 0 && ty == REG_DWORD {
+            Some(data != 0)
+        } else {
+            None
+        }
+    }
+}
+
 /// MessageBox 按钮/图标
 pub const MB_OK: u32 = 0x0000_0000;
 pub const MB_ICONINFORMATION: u32 = 0x0000_0040;

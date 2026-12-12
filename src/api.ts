@@ -28,6 +28,8 @@ export const api = {
   resizeTaskbar: (width: number) => invoke<void>("resize_taskbar", { width }),
   /** 任务栏药丸心跳：后端用它判断这个 WebView 是否还活着（白屏时自动重载） */
   taskbarPing: () => invoke<void>("taskbar_ping"),
+  /** 系统（任务栏）是否浅色主题；null = 读不到 */
+  systemLightTheme: () => invoke<boolean | null>("system_light_theme"),
   resizeFloat: (width: number, height: number) => invoke<void>("resize_float", { width, height }),
   readFeature: (path: string, reportId: number, length: number, useFeature = true) =>
     invoke<FeatureResult>("read_feature", { path, reportId, length, useFeature }),

@@ -139,6 +139,12 @@ pub fn resize_float(app: AppHandle, width: f64, height: f64) -> Result<(), Strin
     Ok(())
 }
 
+/// 系统（任务栏）是不是浅色主题：任务栏药丸用它决定用深色字还是浅色字
+#[tauri::command]
+pub fn system_light_theme() -> Option<bool> {
+    crate::winapi::system_uses_light_theme()
+}
+
 /// 任务栏药丸心跳：前端每 4 秒调用一次，后端据此判断 WebView2 是否还活着
 #[tauri::command]
 pub fn taskbar_ping() {

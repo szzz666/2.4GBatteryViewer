@@ -93,6 +93,7 @@ pub fn run() {
             commands::set_taskbar_enabled,
             commands::resize_taskbar,
             commands::taskbar_ping,
+            commands::system_light_theme,
             commands::resize_float,
             commands::close_float,
             commands::reset_settings,

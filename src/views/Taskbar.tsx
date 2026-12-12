@@ -42,6 +42,53 @@ export function shortName(name: string) {
   );
 }
 
+/** 迷你电池图标：外框跟随文字颜色，内部按电量填充语义色 */
+function BatteryGlyph({
+  percent,
+  color,
+  scale,
+}: {
+  percent: number | null;
+  color: string;
+  scale: number;
+}) {
+  const w = 18 * scale;
+  const h = 10 * scale;
+  const fill = percent == null ? 0 : Math.max(0.08, percent / 100);
+  return (
+    <svg
+      width={w}
+      height={h}
+      viewBox="0 0 18 10"
+      style={{ flex: "none", display: "block" }}
+      aria-hidden="true"
+    >
+      <rect
+        x="0.6"
+        y="0.6"
+        width="14.4"
+        height="8.8"
+        rx="2.2"
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity="0.5"
+        strokeWidth="1.2"
+      />
+      <rect x="15.6" y="3.2" width="1.8" height="3.6" rx="0.9" fill="currentColor" fillOpacity="0.5" />
+      {percent != null && (
+        <rect
+          x="2.1"
+          y="2.1"
+          width={Math.max(1, 11.4 * fill)}
+          height="5.8"
+          rx="1.1"
+          fill={color}
+        />
+      )}
+    </svg>
+  );
+}
+
 export function Taskbar({ snapshot: outer, settings }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -55,8 +102,35 @@ export function Taskbar({ snapshot: outer, settings }: Props) {
     const t = window.setInterval(ping, 4000);
     return () => window.clearInterval(t);
   }, []);
+
   // 任务栏窗口是自己创建出来的，可能错过挂载前的事件广播，因此这里自持一份快照
   const [own, setOwn] = useState<SnapshotEvent | null>(null);
+
+  // 任务栏跟随"系统主题"，和应用里的深浅色设置无关；
+  // 读不到时退回应用自己的深浅色设置。
+  const [sysLight, setSysLight] = useState<boolean | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const read = () => {
+      void api
+        .systemLightTheme()
+        .then((v) => {
+          if (alive) setSysLight(v ?? null);
+        })
+        .catch(() => undefined);
+    };
+    read();
+    const t = window.setInterval(read, 15000);
+    const onVis = () => {
+      if (document.visibilityState === "visible") read();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -85,8 +159,6 @@ export function Taskbar({ snapshot: outer, settings }: Props) {
 
   // 取"更新的一份"：自己轮询到的快照只用于窗口刚建好、还没收到广播时的占位；
   // 一旦主窗口把更新的快照推下来（outer），必须立刻改用 outer。
-  // 以前写的是 `own ?? outer`——own 一旦被首轮轮询赋值就不再为 null，
-  // outer 的后续更新被永久屏蔽，药丸电量就永远停在打开那一刻的数字上。
   const snapshot = useMemo(() => {
     if (!own) return outer;
     if (!outer) return own;
@@ -98,7 +170,8 @@ export function Taskbar({ snapshot: outer, settings }: Props) {
   const allHidden =
     (snapshot?.devices ?? []).length > 0 &&
     (snapshot?.devices ?? []).every((d) => d.hidden);
-  const dark = resolveDark(settings.theme);
+
+  const light = sysLight ?? !resolveDark(settings.theme);
 
   // 内容宽度变化后通知后端调整窗口宽度：多测几次，直到设备都渲染出来
   useLayoutEffect(() => {
@@ -147,10 +220,17 @@ export function Taskbar({ snapshot: outer, settings }: Props) {
     devices.map((d) => d.device.key + ":" + (d.reading?.percent ?? "-")).join(","),
     settings.taskbarWidth,
     settings.taskbarSize,
+    light,
   ]);
 
   const size = settings.taskbarSize ?? "normal";
-  const scale = size === "small" ? 0.9 : size === "large" ? 1.12 : 1;
+  const scale = size === "small" ? 0.9 : size === "large" ? 1.14 : 1;
+
+  // 配色跟着任务栏（系统主题）走，而不是应用自己的深浅色
+  const fg = light ? "#1b2430" : "#eef2f8";
+  const chipBg = light ? "rgba(0,0,0,0.055)" : "rgba(255,255,255,0.075)";
+  const chipBorder = light ? "rgba(0,0,0,0.07)" : "rgba(255,255,255,0.085)";
+  const muted = light ? "rgba(27,36,48,0.6)" : "rgba(238,242,248,0.62)";
 
   return (
     <div
@@ -170,65 +250,88 @@ export function Taskbar({ snapshot: outer, settings }: Props) {
         alignItems: "center",
         // 只显示内容：无底、无边框，内容右对齐贴住托盘一侧
         justifyContent: "flex-end",
-        gap: 6 * scale,
-        padding: "0 2px",
+        gap: 5 * scale,
+        padding: "0 3px",
         background: "transparent",
-        border: "none",
-        borderRadius: 0,
-        color: dark ? "#eef2f8" : "#1b2430",
-        textShadow: dark
-          ? "0 1px 2px rgba(0,0,0,0.55)"
-          : "0 1px 2px rgba(255,255,255,0.75)",
+        color: fg,
         fontSize: 12 * scale,
         whiteSpace: "nowrap",
         overflow: "hidden",
         userSelect: "none",
         fontVariantNumeric: "tabular-nums",
-        fontFamily: '"Segoe UI","Microsoft YaHei UI",system-ui,sans-serif',
+        fontFamily: '"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI",system-ui,sans-serif',
       }}
     >
       {devices.length === 0 && (
-        <span style={{ opacity: 0.6, fontSize: 11.5 * scale }}>
+        <span
+          style={{
+            height: 20 * scale,
+            display: "inline-flex",
+            alignItems: "center",
+            padding: `0 ${8 * scale}px`,
+            borderRadius: 999,
+            background: chipBg,
+            border: `1px solid ${chipBorder}`,
+            color: muted,
+            fontSize: 11.5 * scale,
+            flex: "none",
+          }}
+        >
           {allHidden ? "设备已隐藏" : "等待电量…"}
         </span>
       )}
-      {devices.map((snap, i) => {
+      {devices.map((snap) => {
         const p = snap.reading?.percent ?? null;
         const color = levelColor(p);
         return (
           <span
             key={snap.device.key}
-            style={{ display: "inline-flex", alignItems: "center", gap: 3 * scale, flex: "none" }}
+            style={{
+              height: 20 * scale,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 4 * scale,
+              padding: `0 ${8 * scale}px 0 ${6 * scale}px`,
+              borderRadius: 999,
+              background: chipBg,
+              border: `1px solid ${chipBorder}`,
+              flex: "none",
+            }}
           >
-            {i > 0 && (
-              <span
-                style={{
-                  width: 1,
-                  height: 11 * scale,
-                  margin: "0 " + 4 * scale + "px",
-                  background: dark ? "rgba(255,255,255,0.18)" : "rgba(20,30,60,0.18)",
-                }}
-              />
-            )}
-            <span style={{ fontSize: 11 * scale, opacity: 0.85 }}>
-              {deviceIcon(snap.device.kind)}
+            <span
+              style={{
+                width: 14 * scale,
+                height: 14 * scale,
+                display: "grid",
+                placeItems: "center",
+                color: muted,
+                flex: "none",
+              }}
+            >
+              {deviceIcon(snap.device.kind, "size-full")}
             </span>
             <span
               style={{
-                maxWidth: 92 * scale,
+                maxWidth: 84 * scale,
                 overflow: "hidden",
                 textOverflow: "ellipsis",
                 fontSize: 11.5 * scale,
+                color: muted,
               }}
             >
               {shortName(snap.device.name)}
             </span>
-            <span style={{ fontWeight: 650, color, fontSize: 12 * scale }}>
+            <BatteryGlyph percent={p} color={color} scale={scale} />
+            <span style={{ fontWeight: 700, color, fontSize: 12 * scale, lineHeight: 1 }}>
               {p == null ? "—" : p}
-              {p == null ? "" : <small style={{ fontSize: 9 * scale, opacity: 0.75 }}>%</small>}
+              {p == null ? "" : (
+                <small style={{ fontSize: 9 * scale, fontWeight: 600, opacity: 0.8, marginLeft: 0.5 }}>
+                  %
+                </small>
+              )}
             </span>
             {snap.reading?.state === "charging" && (
-              <BoltIcon style={{ width: 9 * scale, color: "#fbbf24" }} />
+              <BoltIcon style={{ width: 10 * scale, color: "#fbbf24", flex: "none" }} />
             )}
           </span>
         );
