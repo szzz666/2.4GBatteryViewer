@@ -259,11 +259,12 @@ println!("cargo:rerun-if-changed=tauri.conf.json");
 
 ## 设备重命名
 
-设置 → 任意设备列表（任务栏 / 悬浮框 / 不显示的设备）行尾有铅笔按钮，点开后直接改名：
+主页卡片上设备名右侧有个铅笔按钮，点开即可改名（不需要进设置）：
 
-- 回车或点 ✓ 保存，Esc 或 ✗ 取消；清空内容再保存 = 恢复系统识别到的原名
-- 名字存在 `%APPDATA%\2.4GBatteryViewer\settings.json` 的 `aliases` 字段里（deviceKey → 名称）
-- 面板、任务栏、悬浮框、调试台、低电量提醒里的设备名都会跟着变
+- 点开后名字自动全选，直接输入就覆盖；回车或点 ✓ 保存，Esc 或 ✗ 取消
+- 清空后保存 = 恢复系统识别到的原名
+- 名字存在 `%APPDATA%\2.4GBatteryViewer\settings.json` 的 `aliases` 字段（deviceKey → 名称）
+- 面板、任务栏、悬浮框、调试台、低电量提醒里的设备名会一起跟着变
 
 ## 自动构建与发布（GitHub Actions）
 

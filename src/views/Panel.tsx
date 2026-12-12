@@ -78,6 +78,14 @@ export function Panel({
 
   const restore = (key: string) => onPatch({ hidden: settings.hidden.filter((k) => k !== key) });
 
+  /** 主页卡片改名：空字符串 = 删掉别名，恢复系统识别到的原名 */
+  const rename = (key: string, name: string) => {
+    const next = { ...settings.aliases };
+    if (name) next[key] = name;
+    else delete next[key];
+    onPatch({ aliases: next });
+  };
+
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       {/* 顶栏 */}
@@ -172,7 +180,12 @@ export function Panel({
           </EmptyState>
         ) : (
           sorted.map((snap) => (
-            <BatteryCard key={snap.device.key} snap={snap} onOpenDebug={onOpenDebug} />
+            <BatteryCard
+              key={snap.device.key}
+              snap={snap}
+              onOpenDebug={onOpenDebug}
+              onRename={rename}
+            />
           ))
         )}
 

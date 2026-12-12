@@ -1,4 +1,6 @@
-import { Card, Chip, ProgressBar } from "@heroui/react";
+import { useEffect, useRef, useState } from "react";
+import { Button, Card, Chip, ProgressBar } from "@heroui/react";
+import { CheckIcon, PencilSquareIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import type { DeviceSnapshot } from "../types";
 import { levelColor, levelTone } from "../theme";
 import { Bolt, deviceIcon } from "../icons";
@@ -22,27 +24,100 @@ function timeAgo(ts: number): string {
 interface Props {
   snap: DeviceSnapshot;
   onOpenDebug?: () => void;
+  /** 重命名；传空字符串表示恢复系统识别到的原名 */
+  onRename?: (key: string, name: string) => void;
 }
 
-export function BatteryCard({ snap, onOpenDebug }: Props) {
+export function BatteryCard({ snap, onOpenDebug, onRename }: Props) {
   const { device, reading } = snap;
   const percent = reading?.percent ?? null;
   const state = reading?.state ?? "unknown";
   const color = levelColor(percent);
   const tone = levelTone(percent);
 
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (editing) inputRef.current?.select();
+  }, [editing]);
+
+  const startEdit = () => {
+    setDraft(device.name);
+    setEditing(true);
+  };
+
+  const commit = () => {
+    setEditing(false);
+    onRename?.(device.key, draft.trim());
+  };
+
   return (
     <Card className="mb-3 gap-0 border border-border/60 bg-surface px-3.5 py-3 shadow-none backdrop-blur">
       <div className="flex items-start justify-between gap-2">
-        <div className="flex items-start gap-2.5">
+        <div className="flex min-w-0 flex-1 items-start gap-2.5">
           <span
             className="grid size-9 shrink-0 place-items-center rounded-[10px]"
             style={{ background: color + "22", color }}
           >
             {deviceIcon(device.kind)}
           </span>
-          <div className="min-w-0">
-            <div className="truncate text-sm font-semibold text-foreground">{device.name}</div>
+          <div className="min-w-0 flex-1">
+            {editing ? (
+              <div className="flex items-center gap-1" data-slot="rename-row">
+                <input
+                  ref={inputRef}
+                  data-slot="rename-input"
+                  aria-label="设备名称"
+                  value={draft}
+                  maxLength={40}
+                  placeholder={device.name}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") commit();
+                    if (e.key === "Escape") setEditing(false);
+                  }}
+                  className="min-w-0 flex-1 rounded-md border border-accent/60 bg-transparent px-1.5 py-0.5 text-sm font-semibold text-foreground outline-none"
+                />
+                <Button
+                  isIconOnly
+                  size="sm"
+                  variant="primary"
+                  aria-label="保存名称"
+                  className="size-6 min-w-0"
+                  onPress={commit}
+                >
+                  <CheckIcon className="size-3.5" />
+                </Button>
+                <Button
+                  isIconOnly
+                  size="sm"
+                  variant="ghost"
+                  aria-label="取消"
+                  className="size-6 min-w-0"
+                  onPress={() => setEditing(false)}
+                >
+                  <XMarkIcon className="size-3.5" />
+                </Button>
+              </div>
+            ) : (
+              <div className="flex min-w-0 items-center gap-1">
+                <span className="truncate text-sm font-semibold text-foreground">{device.name}</span>
+                {onRename && (
+                  <Button
+                    isIconOnly
+                    size="sm"
+                    variant="ghost"
+                    aria-label={`重命名 ${device.name}`}
+                    className="size-5 min-w-0 shrink-0 opacity-60 hover:opacity-100"
+                    onPress={startEdit}
+                  >
+                    <PencilSquareIcon className="size-3.5" />
+                  </Button>
+                )}
+              </div>
+            )}
             <div className="truncate text-[11px] text-muted">
               {device.manufacturer ? `${device.manufacturer} · ` : ""}
               {device.vendorId.toString(16).toUpperCase().padStart(4, "0")}:
